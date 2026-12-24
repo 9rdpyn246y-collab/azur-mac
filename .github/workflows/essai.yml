@@ -1,0 +1,37 @@
+name: Essai
+on:
+  push:
+    branches: ['smoke/**']
+permissions:
+  contents: read
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire le .dmg
+        run: |
+          BUILD_SHA="$GITHUB_SHA" bash make-dmg.sh 1.0 "$GITHUB_REPOSITORY" dist
+      - name: Essayer l'app (fausse conversation, avec captures)
+        timeout-minutes: 5
+        run: |
+          mkdir -p essai mnt && hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$PWD/mnt"
+          AZUR_FAUX_CLAUDE="$PWD/tests/faux-claude.sh" "mnt/Azur Mac.app/Contents/MacOS/AzurMac" --test "$PWD/essai" ; CODE=$?
+          cat essai/resultat.txt || true
+          hdiutil detach mnt -force || true
+          exit $CODE
+      - name: Garder les captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-${{ matrix.os }}
+          path: essai/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dmg-${{ matrix.os }}
+          path: dist/*.dmg
