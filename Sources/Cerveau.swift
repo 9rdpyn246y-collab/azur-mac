@@ -7,7 +7,6 @@ final class Cerveau {
     var versPage: (([String: Any]) -> Void)?
 
     static let installation = "curl -fsSL https://claude.ai/install.sh | bash"
-    static let connexion = "claude auth login"
 
     private var process: Process?
     private var entree: FileHandle?
@@ -47,7 +46,7 @@ final class Cerveau {
             if force != nil { etat(nil, ""); return }
             let (_, sortie) = Cerveau.lance(c, ["auth", "status"], env: environnement(), delai: 20)
             let json = (try? JSONSerialization.jsonObject(with: Data(sortie.utf8))) as? [String: Any]
-            if json?["loggedIn"] as? Bool == false { etat("connexion", Cerveau.connexion) } else { etat(nil, "") }
+            if json?["loggedIn"] as? Bool == false { etat("connexion", "'\(c)' auth login") } else { etat(nil, "") }
         }
     }
 
