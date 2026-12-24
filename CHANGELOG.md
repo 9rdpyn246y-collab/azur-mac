@@ -11,4 +11,5 @@
 - La mémoire : `~/Azur/memoire.md` (« j'ai mis où la carte SD ? »).
 - La démo : dis « démo ». Ce sont des exemples, rien n'est lancé.
 - Un nouveau cœur : courants de lumière, éruptions et ondes qui réagissent quand Azur écoute, réfléchit ou parle.
+- Quatre cœurs (Courants, Tempête, Liquide, Cristal) qui changent selon l'humeur d'Azur, ou au choix avec le bouton « Cœur ».
 - Intro animée, mises à jour automatiques, .dmg.

@@ -86,6 +86,60 @@ function coeur(cx,cy,R,dt){
   for(const e of eruptions){const u0=Math.max(0,e.t*1.7-.7),u1=Math.min(1,e.t*1.7),P=[];for(let i=0;i<=14;i++){const u=u0+(u1-u0)*i/14,v=[0,1,2].map(k=>e.a[k]+(e.b[k]-e.a[k])*u),m=1/(Math.hypot(...v)||1);P.push(proj(v.map(x=>x*m),1+e.h*Math.sin(u*3.1416)))}
     const al=(P[14][2]>-.1?1:.3)*Math.sin(Math.min(1,e.t*1.05)*3.1416);g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle='#2a9cf5';g.globalAlpha=.22*al;g.lineWidth=ep*6;g.stroke();g.strokeStyle='#dff5ff';g.globalAlpha=.9*al;g.lineWidth=ep*1.3;g.stroke();halo(P[14][0],P[14][1],R*.13,.9*al)}
 }
+/* ---------- Les cœurs au choix : Courants, Tempête, Liquide, Cristal ---------- */
+const COEURS=['Courants','Tempête','Liquide','Cristal'];let style=0;
+const bruit=(a,b)=>Math.sin(a*1.7+b)*.5+Math.sin(a*3.1-b*1.6)*.3+Math.sin(a*6.3+b*2.3)*.2;
+/* Tempête : une boule d'orage, des éclairs partent du centre et courent sur la paroi */
+const ECLAIRS=Array.from({length:13},(_,i)=>({a:i*.483,g:Math.random()*99,v:(Math.random()-.5)*.5,n:0,P:[],B:[]}));
+function tempete(cx,cy,R,dt){
+  const f=.5+cur.spin*.35+heat*.9+(mode==='speak'?.5:0),nb=Math.min(13,Math.round(5+f*5));
+  for(let i=0;i<5;i++){const a=clock*(.13+i*.04)+i*1.3,r=R*(.35+.2*Math.sin(clock*.5+i));halo(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8,R*1.05,.17+heat*.1)}
+  const b=g.createRadialGradient(cx,cy,R*.55,cx,cy,R*1.2);b.addColorStop(0,'rgba(20,90,200,0)');b.addColorStop(.86,'rgba(50,150,255,.30)');b.addColorStop(1,'rgba(20,80,190,0)');g.globalAlpha=1;g.fillStyle=b;g.beginPath();g.arc(cx,cy,R*1.2,0,6.283);g.fill();
+  ECLAIRS.slice(0,nb).forEach((e,k)=>{e.a=k*2.399+clock*.11+Math.sin(clock*(.4+e.v*.3)+k*2)*.5;e.n-=dt;
+    if(e.n<=0||!e.P.length){e.n=calm?1e9:.045+Math.random()*.07;const o=e.a,N=18;e.P=[];let d=0;for(let j=0;j<=N;j++){const u=j/N;d+=(Math.random()-.5)*.2;e.P.push([u*1.06,o+(bruit(u*3,e.g+clock*1.6)*.5+d*.6)*u*(1.25-u*.4)])}
+      const q=e.P[N][1],s=Math.random()<.5?-1:1;for(let j=1;j<6;j++)e.P.push([1.06+Math.random()*.03,q+s*j*.055]);
+      e.B=Array.from({length:2},()=>{const j=6+Math.random()*9|0,p=e.P[j],w=(Math.random()-.5)*1.1;return[0,1,2,3,4].map(m=>[p[0]+m*.07,p[1]+w*m*.13+(Math.random()-.5)*.1])})}
+    const tr=(P,l,al,c)=>{g.strokeStyle=c;g.lineWidth=l;g.globalAlpha=al;g.beginPath();P.forEach(([r,a],j)=>{const x=cx+Math.cos(a)*r*R,y=cy+Math.sin(a)*r*R;j?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()};
+    const sc=.6+.4*Math.random(),z=mini?1:Math.max(1,R*.01);g.lineJoin='round';tr(e.P,z*7,.13*sc,'#2b7fff');tr(e.P,z*3,.32*sc,'#4aa8ff');tr(e.P,z*1.1,.95*sc,'#eefaff');for(const B of e.B){tr(B,z*2.2,.2*sc,'#4aa8ff');tr(B,z*.8,.65*sc,'#cfeeff')}
+    const p=e.P[18];halo(cx+Math.cos(p[1])*R*1.06,cy+Math.sin(p[1])*R*1.06,R*.2,.65*sc)})}
+/* Liquide : du métal bleu qui flotte, se sépare et se recolle */
+const LQ=190,lqC=document.createElement('canvas');lqC.width=lqC.height=LQ;const lqX=lqC.getContext('2d'),lqI=lqX.createImageData(LQ,LQ);
+function liquide(cx,cy,R){
+  const ec=mode==='work'||mode==='plan'||mode==='merge'?.74:mode==='speak'?.6:mode==='listen'?.24:.5,e=liquide.e=(liquide.e??ec)+(ec-(liquide.e??ec))*.05,t=flow*.9,B=[[.07*Math.sin(t),.07*Math.cos(t*.8),.46+heat*.03,1.5]];
+  for(let i=0;i<8;i++){const a=t*(.5+i*.07)*(i%2?1:-1)+i*2.399,r=e*(1+.35*Math.sin(t*1.3+i*1.9));B.push([Math.cos(a)*r,Math.sin(a*1.13+i)*r,.16+.07*((i*7)%5)/4,1.1])}
+  const D=lqI.data,vb=mode==='speak'?.05*Math.sin(clock*16):heat*.04*Math.sin(clock*22);
+  for(let y=0,o=0;y<LQ;y++)for(let x=0;x<LQ;x++,o+=4){const X=(x/LQ-.5)*2.5,Y=(y/LQ-.5)*2.5;let f=0,gx=0,gy=0;for(const b of B){const dx=X-b[0],dy=Y-b[1],s2=b[2]*b[2],d=dx*dx+dy*dy;if(d>s2*9)continue;const q=b[3]*Math.exp(-d/s2),m=2*q/s2;f+=q;gx+=dx*m;gy+=dy*m}
+    f+=vb*Math.sin(X*9+Y*7+clock*8);const al=Math.max(0,Math.min(1,(f-.46)/.13));if(!al){D[o+3]=0;continue}
+    const h=2*Math.sqrt(Math.max(.004,f-.46)),ux=gx/h*.42,uy=gy/h*.42,s=1/Math.hypot(ux,uy,1),nx=ux*s,ny=uy*s,z=s;
+    const env=.5+.5*Math.sin(ny*5.2+nx*2.2+t*.7+Math.sin(nx*4-t)*.9),sp=Math.pow(Math.max(0,-.45*nx-.62*ny+.64*z),26),sp2=Math.pow(Math.max(0,.62*nx+.5*ny+.6*z),40)*.6,rim=Math.pow(1-z,3),k=.16+env*.55;
+    D[o]=Math.min(255,8+k*70+sp*250+sp2*120+rim*60);D[o+1]=Math.min(255,34+k*165+sp*245+sp2*210+rim*150);D[o+2]=Math.min(255,96+k*190+sp*200+sp2*240+rim*230);D[o+3]=al*255}
+  lqX.putImageData(lqI,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.imageSmoothingQuality='high';const w=R*3.3;g.drawImage(lqC,cx-w/2,cy-w/2,w,w);g.globalCompositeOperation='lighter'}
+/* Cristal : une pierre taillée dont les facettes s'écartent quand il travaille */
+const CR=(()=>{const V=[[0,1.5,0],[0,-1.75,0]];for(let i=0;i<7;i++){const a=i*.8976;V.push([Math.cos(a)*.72,.72,Math.sin(a)*.72])}for(let i=0;i<7;i++){const a=i*.8976+.4488;V.push([Math.cos(a)*1.02,.02,Math.sin(a)*1.02])}const F=[];for(let i=0;i<7;i++){const n=(i+1)%7;F.push([0,2+i,2+n],[2+i,9+i,2+n],[2+n,9+i,9+n],[1,9+n,9+i])}return{V,F}})();
+const ECLATS=Array.from({length:16},(_,i)=>({a:i*2.4,h:(Math.random()-.5)*2.3,r:1.45+Math.random()*.75,s:.05+Math.random()*.09,v:.25+Math.random()*.4}));
+function cristal(cx,cy,R){
+  const but={idle:.02,listen:0,plan:.5,work:.34,merge:.12,speak:.1}[mode]??.02,o=cristal.o=(cristal.o||0)+(but-(cristal.o||0))*.06,c=Math.cos(rot*.8),s=Math.sin(rot*.8),ct=Math.cos(.24),st=Math.sin(.24);
+  const pr=(p,k)=>{const x=p[0]*c+p[2]*s,z=p[2]*c-p[0]*s,y=p[1]*ct-z*st,d=p[1]*st+z*ct,f=k/(1-d*.13);return[cx+x*R*f,cy-y*R*f,d,x,y]};
+  const corps=(k,ex,al,inv)=>{const L=CR.F.map((F,i)=>{const P=F.map(j=>CR.V[j]),m=[0,1,2].map(q=>(P[0][q]+P[1][q]+P[2][q])/3),w=ex*(1+.35*Math.sin(clock*2+i*1.7))+(mode==='speak'?.07*Math.max(0,Math.sin(clock*11+i)):0)+heat*.03*Math.sin(clock*20+i*2),Q=P.map(p=>pr(p.map((v,q)=>(v+m[q]*w)*(inv&&q!==1?-1:1)),k)),ux=Q[1][3]-Q[0][3],uy=Q[1][4]-Q[0][4],uz=Q[1][2]-Q[0][2],vx=Q[2][3]-Q[0][3],vy=Q[2][4]-Q[0][4],vz=Q[2][2]-Q[0][2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const n=Math.hypot(nx,ny,nz)||1;return{Q,z:(Q[0][2]+Q[1][2]+Q[2][2])/3,l:Math.abs((nx*.5+ny*.62+nz*.6)/n),e:Math.pow(Math.abs((nx*-.3+ny*.35+nz*.88)/n),9)}}).sort((a,b)=>a.z-b.z);
+    for(const f of L){const[a,b,d]=f.Q,dv=f.z>0,q=g.createLinearGradient(a[0],a[1],(b[0]+d[0])/2,(b[1]+d[1])/2),w=28+f.l*42;q.addColorStop(0,`hsla(${198+f.l*8},100%,${w+14}%,${al*(dv?.5:.22)})`);q.addColorStop(1,`hsla(${214-f.l*10},95%,${w-6}%,${al*(dv?.26:.12)})`);
+      g.globalAlpha=1;g.fillStyle=q;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();if(f.e>.12){g.globalAlpha=Math.min(.75,f.e*.8)*al;g.fillStyle='#e6f8ff';g.fill()}
+      g.globalAlpha=(dv?.75:.22)*al;g.strokeStyle='#b9e8ff';g.lineWidth=dv?1.3:.8;g.lineJoin='round';g.stroke()}};
+  corps(.46,o*.5,.8,true);halo(cx,cy,R*1.1,.65+heat*.3);corps(.92,o,1);
+  g.lineWidth=1;for(const e of ECLATS){const a=e.a+clock*e.v*.6+rot*.2,r=e.r+o*.7,P=[0,1,2,3].map(k=>{const q=k*1.571+clock*e.v*2,w=k%2?e.s*.45:e.s;return pr([Math.cos(a)*r+Math.cos(q)*w,e.h+Math.sin(q)*w+.1*Math.sin(clock+e.a),Math.sin(a)*r],1)});g.globalAlpha=P[0][2]>0?.85:.3;g.fillStyle='#6fc8ff';g.strokeStyle='#e4f7ff';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke()}}
+function lecoeur(cx,cy,R,dt){g.lineCap='round';[coeur,tempete,liquide,cristal][style](cx,cy,R,dt)}
+/* L'humeur choisit le cœur : calme → Courants, à fond ou alerte → Tempête, détendu → Liquide, concentré → Cristal */
+const HUMEURS={calme:0,excite:1,detendu:2,concentre:3},NOMS=['calme','à fond','détendu','concentré'];
+let choix=-1,humeur='calme',humT=0,mue=1,prochain=0;try{choix=+(localStorage.getItem('azur-coeur')??-1);if(!(choix>=-1&&choix<4))choix=-1}catch{}
+const style0=()=>choix>=0?choix:0;style=style0();
+function ressent(h){if(h in HUMEURS){humeur=h;humT=clock}}
+/* La mue : l'ancien cœur se replie, un éclat, le nouveau s'ouvre. Rend l'échelle du moment. */
+function transforme(dt){
+  if(clock-humT>90&&humeur!=='calme')humeur='calme';
+  const v=choix>=0?choix:mode==='plan'||mode==='work'||mode==='merge'?3:HUMEURS[humeur];
+  if(v!==prochain&&(mue>=1||mue<.35)){if(mue>=1)mue=v===style?1:0;prochain=v}
+  if(mue>=1)return 1;const a=mue;mue=calm?1:Math.min(1,mue+dt/1.1);if(a<.35&&mue>=.35){style=prochain;naissance=.45;ondes=[];heat=1}
+  if(mue<.35)return 1-.94*Math.pow(mue/.35,2);const u=(mue-.35)/.65-1;return Math.max(.06,1+2.4*u*u*u+1.4*u*u)}
+function changeCoeur(){choix=choix>=3?-1:choix+1;try{localStorage.setItem('azur-coeur',choix)}catch{}$('state').className='';$('state').textContent=choix<0?'Cœur : selon mon humeur':'Cœur : '+COEURS[choix];$('goal').textContent='Touche encore pour changer'}
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!W)return;
@@ -113,9 +167,10 @@ function frame(now){
   if(!agents.length||mini)orbits(cx,cy,R,false);
   if(mini){const b=g.createRadialGradient(cx-R*.25,cy-R*.3,R*.1,cx,cy,R*1.02);b.addColorStop(0,'rgba(38,140,225,.9)');b.addColorStop(.75,'rgba(9,62,120,.86)');b.addColorStop(1,'rgba(6,44,92,.8)');
     g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle=b;g.beginPath();g.arc(cx,cy,R*1.02,0,6.283);g.fill();g.globalCompositeOperation='lighter'}
+  const ec=transforme(dt),flash=mue<1?Math.max(0,1-Math.abs(mue-.35)*4):0;if(flash)halo(cx,cy,R*3.4,flash);
   halo(cx,cy,R*(mini?2.1:3.1),(.3+heat*.25)*cur.glow);
-  if(mini)g.globalCompositeOperation='source-over';ribbon(cx,cy,R,Math.min(1.02,cur.amp+heat*.2));g.globalCompositeOperation='lighter';
-  coeur(cx,cy,R*1.12,live);halo(cx,cy,R*.95,.95*cur.glow);halo(cx,cy,R*.5,.9);if(!agents.length||mini)orbits(cx,cy,R,true);
+  if(mini)g.globalCompositeOperation='source-over';if(style<2)ribbon(cx,cy,R*ec*(style?1.06:1),Math.min(1.02,cur.amp+heat*.2));g.globalCompositeOperation='lighter';
+  lecoeur(cx,cy,R*ec*(style>1?1.3:1.12),live);if(style<2){halo(cx,cy,R*.95,.95*cur.glow);halo(cx,cy,R*.5,.9)}if(!agents.length||mini)orbits(cx,cy,R,true);
   g.fillStyle='#bfe8ff';for(const[a,d,v,z]of SPARK){const q=a+clock*v,e=R*d*(1+heat*.12);if(mini&&d>2.1)continue;g.globalAlpha=(.2+.7*z)*(.6+.4*Math.sin(clock*2+a*9));const w=.8+z*1.6;g.fillRect(cx+Math.cos(q)*e,cy+Math.sin(q)*e,w,w)}
 
   if(!mini)for(const a of agents){

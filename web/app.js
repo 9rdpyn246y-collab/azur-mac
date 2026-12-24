@@ -9,6 +9,7 @@ let voiceOn=store('azur-voix')!=='0',pret=false;
 
 /* ---------- Panneau de droite ---------- */
 function hist(b){app.classList.toggle('hist',b);$('qh').setAttribute('aria-pressed',b);$('right').scrollTop=0}
+$('qc').onclick=()=>{changeCoeur()};
 $('qh').onclick=()=>hist(!app.classList.contains('hist'));
 function draw(){
   app.classList.remove('busy');for(const i of['now','old'])$(i).textContent='';
@@ -91,7 +92,7 @@ function cli(o){
   else if(o.type==='user'){const c=o.message?.content;if(Array.isArray(c))for(const b of c)if(b.type==='tool_result')retour(b)}
   else if(o.type==='result')fini(o)}
 function lire(t){const k=t.indexOf('@@'),r={a:(k<0?t:t.slice(0,k)).trim(),viz:[],detail:''};
-  if(k>=0)try{const x=t.slice(k),c=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1));r.viz=cleanViz(c.visuels);r.detail=txt(c.detail,1500)}catch{}
+  if(k>=0)try{const x=t.slice(k),c=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1));r.viz=cleanViz(c.visuels);r.humeur=c.humeur;r.detail=txt(c.detail,1500)}catch{}
   return r}
 function fini(o){
   const t=tour,texte=String((typeof o.result==='string'&&o.result)||t.texte||'');terminer();
@@ -100,14 +101,14 @@ function fini(o){
     if(/log ?in|api key|authenticat|oauth/i.test(texte)){natif('verifie');return rate('Je ne suis pas connecté à ton compte Claude. Regarde à droite.',t.q)}
     if(/limit/i.test(texte))return rate('Limite de ton forfait Claude atteinte. '+court(texte,160),t.q);
     return rate(texte?court(texte,200):'Je n’ai pas réussi. Redis-moi ça.',t.q)}
-  const r=lire(texte);if(!r.a)r.a=r.viz.length?'Regarde.':'C’est fait.';
-  turns.push({q:t.q,...r,src:t.src,team:agents.map(a=>({nom:a.nom,mission:a.mission,text:a.text.slice(0,4000),src:[]}))});save();draw();
+  const r=lire(texte);ressent(r.humeur);if(!r.a)r.a=r.viz.length?'Regarde.':'C’est fait.';
+  turns.push({q:t.q,a:r.a,viz:r.viz,detail:r.detail,src:t.src,team:agents.map(a=>({nom:a.nom,mission:a.mission,text:a.text.slice(0,4000),src:[]}))});save();draw();
   if(r.viz.length)grande({q:t.q,nom:vue||'Résultat',ico:ICONE[vue]||(r.viz[0].type==='3d'?'cube':'courbe')});else grande(null);
   setTimeout(()=>{if(!ctl)clearAgents()},1500);
   const h=mini?r.a:head(r.a);caption(h,voiceOn?.28:.05);setMode('idle');
   if(voiceOn)natif('parle',{texte:h});bubble(r.a,readTime(r.a));natif('notif',{texte:r.a})}
 function terminer(){ctl=null;tour=null;app.classList.remove('busy');setGo(false);vider();for(const a of agents)a.home=true}
-function rate(m,demande){grande(null);draw();clearAgents();show('idle',m,'');bubble(m,9000);if(demande&&!q.value){q.value=demande;fit()}}
+function rate(m,demande){ressent('excite');grande(null);draw();clearAgents();show('idle',m,'');bubble(m,9000);if(demande&&!q.value){q.value=demande;fit()}}
 
 /* ---------- Demandes d'accord ---------- */
 let attente=[];

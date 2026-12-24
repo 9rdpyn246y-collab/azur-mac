@@ -35,7 +35,7 @@ async function demo(depart=0){
   if(ctl)return;const moi=++demoN;ctl='demo';natif('silence');clearAgents();setGo(true);hist(false);app.classList.add('demo');
   for(let i=depart;i<SCENES.length;i++){const s=SCENES[i];if(moi!==demoN)return;
     grande({q:s.q,nom:s.nom,ico:s.ico,tag:s.tag||'Exemple'});$('todo').textContent=$('old').textContent='';const b=$('now');b.textContent='';const z=E('div','sc');b.append(z);
-    heat=1;setMode('speak');caption(s.dit,voiceOn?.2:.05);finVoix=null;if(voiceOn)natif('parle',{texte:s.dit});const fv=voiceOn&&window.webkit?new Promise(r=>{finVoix=r;setTimeout(r,9000)}):null;
+    heat=1;ressent(['calme','concentre','concentre','concentre','calme','excite','detendu','calme','calme','detendu','detendu','calme','excite'][i]);setMode('speak');caption(s.dit,voiceOn?.2:.05);finVoix=null;if(voiceOn)natif('parle',{texte:s.dit});const fv=voiceOn&&window.webkit?new Promise(r=>{finVoix=r;setTimeout(r,9000)}):null;
     Promise.resolve(s.f(z)).catch(()=>{});await Promise.all([attendre(s.d),fv]);}
   if(moi===demoN)finDemo('Voilà. On commence par quoi ?')}
 function finDemo(t){demoN++;finVoix?.();natif('silence');ctl=null;setGo(false);app.classList.remove('demo');grande(null);draw();show('idle','','');caption(t,.05)}
