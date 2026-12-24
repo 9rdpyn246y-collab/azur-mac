@@ -18,11 +18,17 @@ rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 echo "→ Compilation…"
 FW="-framework Cocoa -framework WebKit -framework AVFoundation -framework Speech -framework UserNotifications -framework Carbon"
-# Binaire universel : marche sur les Mac Apple (M1…) et les Mac Intel. Ajouter les -framework utiles (WebKit…).
-xcrun swiftc -O "$ROOT"/Sources/*.swift -o "$OUT/$EXE-arm64" -target arm64-apple-macos12.0 $FW
-xcrun swiftc -O "$ROOT"/Sources/*.swift -o "$OUT/$EXE-x86_64" -target x86_64-apple-macos12.0 $FW
-lipo -create "$OUT/$EXE-arm64" "$OUT/$EXE-x86_64" -output "$APP/Contents/MacOS/$EXE"
-rm -f "$OUT/$EXE-arm64" "$OUT/$EXE-x86_64"
+# On compile pour ce Mac, puis pour l'autre famille (Apple / Intel) si les outils savent encore le faire :
+# les outils Apple récents ne fabriquent plus la version Intel.
+ICI="$(uname -m)"; AUTRE=x86_64; [ "$ICI" = x86_64 ] && AUTRE=arm64
+xcrun swiftc -O "$ROOT"/Sources/*.swift -o "$OUT/$EXE-$ICI" -target "$ICI-apple-macos12.0" $FW
+if xcrun swiftc -O "$ROOT"/Sources/*.swift -o "$OUT/$EXE-$AUTRE" -target "$AUTRE-apple-macos12.0" $FW 2>"$OUT/autre.txt"; then
+  lipo -create "$OUT/$EXE-$ICI" "$OUT/$EXE-$AUTRE" -output "$APP/Contents/MacOS/$EXE"
+else
+  echo "  (version pour ce type de Mac seulement : $ICI)"
+  cp "$OUT/$EXE-$ICI" "$APP/Contents/MacOS/$EXE"
+fi
+rm -f "$OUT/$EXE-$ICI" "$OUT/$EXE-$AUTRE" "$OUT/autre.txt"
 
 cp "$ROOT/Info.plist" "$APP/Contents/Info.plist"
 cp -R "$ROOT/web" "$APP/Contents/Resources/web"
