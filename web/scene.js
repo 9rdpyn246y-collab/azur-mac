@@ -170,7 +170,7 @@ function frame(now){
   const ec=transforme(dt),flash=mue<1?Math.max(0,1-Math.abs(mue-.35)*4):0;if(flash)halo(cx,cy,R*3.4,flash);
   halo(cx,cy,R*(mini?2.1:3.1),(.3+heat*.25)*cur.glow);
   if(mini)g.globalCompositeOperation='source-over';if(style<2)ribbon(cx,cy,R*ec*(style?1.06:1),Math.min(1.02,cur.amp+heat*.2));g.globalCompositeOperation='lighter';
-  lecoeur(cx,cy,R*ec*(style>1?1.3:1.12),live);if(style<2){halo(cx,cy,R*.95,.95*cur.glow);halo(cx,cy,R*.5,.9)}if(!agents.length||mini)orbits(cx,cy,R,true);
+  lecoeur(cx,cy,R*ec*(style>1?spread?.95:1.3:1.12),live);if(style<2){halo(cx,cy,R*.95,.95*cur.glow);halo(cx,cy,R*.5,.9)}if(!agents.length||mini)orbits(cx,cy,R,true);
   g.fillStyle='#bfe8ff';for(const[a,d,v,z]of SPARK){const q=a+clock*v,e=R*d*(1+heat*.12);if(mini&&d>2.1)continue;g.globalAlpha=(.2+.7*z)*(.6+.4*Math.sin(clock*2+a*9));const w=.8+z*1.6;g.fillRect(cx+Math.cos(q)*e,cy+Math.sin(q)*e,w,w)}
 
   if(!mini)for(const a of agents){
