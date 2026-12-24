@@ -10,4 +10,5 @@
 - La 3D en particules (« fais un phénix »), qu'on fait tourner à la souris.
 - La mémoire : `~/Azur/memoire.md` (« j'ai mis où la carte SD ? »).
 - La démo : dis « démo ». Ce sont des exemples, rien n'est lancé.
+- Un nouveau cœur : courants de lumière, éruptions et ondes qui réagissent quand Azur écoute, réfléchit ou parle.
 - Intro animée, mises à jour automatiques, .dmg.
