@@ -12,8 +12,12 @@ Depuis le code : `bash build.sh` (installe et ouvre), `bash make-dmg.sh` (fabriq
 ## Ce qu'Azur peut faire sans demander
 - Lire dans `~/Azur`, le Bureau, Documents et Téléchargements, et lancer des commandes qui ne font que lire.
 - Chercher sur le web.
+- Tenir sa mémoire à jour dans `~/Azur/memoire.md` (un simple fichier texte, que tu peux lire et corriger).
 
 Tout le reste (écrire, déplacer, supprimer, ouvrir une page, lancer une commande qui agit…) affiche une demande d'accord. « Toujours » ne vaut que pour cette action précise, jusqu'à la fermeture de l'app. Les clés et mots de passe (`~/.ssh`, trousseau, `.env`…) sont interdits de lecture par ses outils de fichiers.
+
+## Le donner à quelqu'un
+L'app ne contient aucun compte. Chacun connecte son propre compte Claude sur son Mac, et garde ses fichiers, sa mémoire et sa conversation.
 
 ## Raccourcis
 - ⌥⇧J : ouvrir Azur depuis n'importe où

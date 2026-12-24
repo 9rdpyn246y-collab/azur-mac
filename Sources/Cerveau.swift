@@ -114,7 +114,7 @@ final class Cerveau {
         let maison = NSHomeDirectory()
         // Lire ses dossiers habituels et chercher sur le web : sans question. Les secrets : jamais. Le reste : on demande.
         let reglages: [String: Any] = ["permissions": [
-            "allow": ["WebSearch"],
+            "allow": ["WebSearch", "Edit(~/Azur/memoire.md)"],   // la mémoire d'Azur s'écrit sans question
             "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)", "Read(~/.gnupg/**)", "Read(~/.config/gh/**)", "Read(~/.netrc)",
                      "Read(~/Library/Keychains/**)", "Read(~/Library/Cookies/**)", "Read(~/.claude/.credentials.json)", "Read(**/.env)"]
         ]]

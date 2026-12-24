@@ -19,6 +19,7 @@
 <div id="say" aria-live="polite"><p id="state">Bonjour.</p><p id="goal"></p></div>
 <div id="bub" role="status" hidden></div>
 
+<div id="titre"><p></p><h2></h2><em hidden></em><button class="ico" id="ferme" aria-label="Fermer la vue en grand" title="Fermer (Échap)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <aside id="right" aria-label="Affichage"><div id="todo"></div><div id="now"></div><div id="old"></div></aside>
 <div class="foot">
   <form id="f">
@@ -27,13 +28,13 @@
     <button id="go" aria-label="Lancer"><svg viewBox="0 0 24 24"><path id="gi" d="M12 19V5M6 11l6-6 6 6"/></svg></button>
     <button type="button" id="halt" hidden>Stop</button>
   </form>
-  <div id="quick"><button id="qh" aria-pressed="false" hidden>Historique</button><button id="wipe" hidden>Nouvelle conversation</button></div>
+  <div id="quick"><button id="qd">Démo</button><button id="qh" aria-pressed="false" hidden>Historique</button><button id="wipe" hidden>Nouvelle conversation</button></div>
 </div>
 </div>
 <dialog id="dlg" aria-labelledby="dn"><h2 id="dn"></h2><p id="dm"></p><div id="dq"></div><h3 id="dh"></h3><p id="dt"></p><div id="ds"></div><button id="dx" class="ok">Fermer</button></dialog>
 
 <dialog id="vdlg" aria-label="Graphique agrandi"><div id="vbox"></div><button class="ok" id="vx">Fermer</button></dialog>
 <div id="nom" aria-hidden="true"><b>Azur Mac</b><span>Claude, sur ton Mac</span><i></i></div>
-<script src="scene.js"></script><script src="visuels.js"></script><script src="app.js"></script>
+<script src="scene.js"></script><script src="visuels.js"></script><script src="particules.js"></script><script src="demo.js"></script><script src="app.js"></script>
 </body>
 </html>

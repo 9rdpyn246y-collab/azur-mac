@@ -8,6 +8,7 @@ function cleanViz(list){return(Array.isArray(list)?list:[]).map(v=>{
   if(v.type==='courbe'){o.points=(Array.isArray(v.points)?v.points:[]).filter(p=>p&&num(p.y)).slice(0,80).map(p=>({x:txt(p.x,24),y:p.y}));return o.points.length>1?o:null}
   if(v.type==='barres'||v.type==='parts'){o.items=it.filter(i=>num(i.valeur)&&i.valeur>=0).slice(0,8).map(i=>({nom:txt(i.nom,60),valeur:i.valeur}));return o.items.length>1&&o.items.some(i=>i.valeur>0)?o:null}
   if(v.type==='chiffres'){o.items=it.slice(0,6).map(i=>({nom:txt(i.nom,50),valeur:txt(i.valeur,18),evolution:txt(i.evolution,18)})).filter(i=>i.valeur);return o.items.length?o:null}
+  if(v.type==='3d'){o.pieces=cleanPieces(v.pieces);return o.pieces.length?o:null}
   if(v.type==='jauge'){if(!num(v.valeur)||!num(v.max)||v.max<=0)return null;o.valeur=v.valeur;o.max=v.max;return o}
   if(v.type==='etapes'){o.items=it.slice(0,10).map(i=>({quand:txt(i.quand,24),quoi:txt(i.quoi,110)})).filter(i=>i.quoi);return o.items.length?o:null}
   if(v.type==='points'){o.items=it.slice(0,6).map(i=>({nom:txt(i.nom,70),detail:txt(i.detail,90)})).filter(i=>i.nom);return o.items.length?o:null}
@@ -31,6 +32,7 @@ function viz(v,wide){
   if(v.type==='courbe')curve(v,el);
   else if(v.type==='barres'){const m=Math.max(...v.items.map(i=>i.valeur));el.innerHTML=h+v.items.map(i=>`<div class="hb${i.valeur===m?' mx':''}"><span>${esc(i.nom)}</span><span>${esc(fr(i.valeur)+u)}</span><i style="width:${Math.max(1.5,i.valeur/m*100)}%"></i></div>`).join('')}
   else if(v.type==='parts'){const t=v.items.reduce((a,i)=>a+i.valeur,0);el.innerHTML=h+`<div class="share">${v.items.map((i,k)=>`<i style="flex:${i.valeur/t};background:${PAL[k]}"></i>`).join('')}</div><div class="keys">${v.items.map((i,k)=>`<span style="--c:${PAL[k]}">${esc(i.nom)} <strong>${esc(fr(i.valeur)+u)}</strong></span>`).join('')}</div>`}
+  else if(v.type==='3d'){el.innerHTML=h;el.append(volume(v.pieces,{nom:v.titre}))}
   else if(v.type==='chiffres')el.innerHTML=h+`<div class="kpi">${v.items.map(i=>`<div><strong>${esc(i.valeur)}</strong><small>${esc(i.nom)}</small>${i.evolution?`<small class="${/^\s*[-−–]/.test(i.evolution)?'down':/^\s*\+/.test(i.evolution)?'up':''}">${esc(i.evolution)}</small>`:''}</div>`).join('')}</div>`;
   else if(v.type==='jauge'){const f=Math.max(0,Math.min(1,v.valeur/v.max)),C=2*Math.PI*62*.75;el.innerHTML=h+`<svg viewBox="0 0 160 140" style="max-width:${wide?380:210}px;margin:auto" role="img" aria-label="${esc(fr(v.valeur)+u)}"><g transform="rotate(135 80 76)" fill="none" stroke-width="15"><circle cx="80" cy="76" r="62" stroke="#0f2f49" stroke-dasharray="${C} 999"/><circle cx="80" cy="76" r="62" stroke="#3db4ff" stroke-dasharray="${C*f} 999"/></g><text x="80" y="84" text-anchor="middle" style="font-size:29px;font-weight:700;fill:#eaf8ff">${esc(fr(v.valeur)+u)}</text><text x="80" y="106" text-anchor="middle">sur ${esc(fr(v.max)+u)}</text></svg>`}
   else if(v.type==='etapes')el.innerHTML=h+`<div class="steps">${v.items.map(i=>`<div><strong>${esc(i.quand)}</strong><span>${esc(i.quoi)}</span></div>`).join('')}</div>`;

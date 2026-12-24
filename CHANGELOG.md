@@ -6,4 +6,8 @@
 - Réponses en graphiques à droite, une phrase dite à voix haute sous la sphère.
 - Bouton « Parler » (reconnaissance vocale d'Apple), notifications, raccourci ⌥⇧J.
 - Mode sphère : seulement la sphère, au-dessus des autres fenêtres.
+- La grande scène : ta demande, le nom de l'outil en énorme et ce qui se passe, en direct.
+- La 3D en particules (« fais un phénix »), qu'on fait tourner à la souris.
+- La mémoire : `~/Azur/memoire.md` (« j'ai mis où la carte SD ? »).
+- La démo : dis « démo ». Ce sont des exemples, rien n'est lancé.
 - Intro animée, mises à jour automatiques, .dmg.

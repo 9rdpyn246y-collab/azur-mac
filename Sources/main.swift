@@ -269,7 +269,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 let s = (r as? String) ?? "ERREUR \(String(describing: e))"
                 try? (s + "\n" + self.journal.joined(separator: " ")).write(toFile: test! + "/resultat.txt", atomically: true, encoding: .utf8)
                 self.cerveau.ferme()
-                exit(s.contains("\"tour\":1") && s.contains("\"viz\":2") && s.contains("\"mini\":false") ? 0 : 1)
+                self.web.evaluateJavaScript("void demo(5)", completionHandler: nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self.photo("6-demo") }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                    exit(s.contains("\"tour\":1") && s.contains("\"viz\":2") && s.contains("\"mini\":false") ? 0 : 1)
+                }
             }
         }
     }

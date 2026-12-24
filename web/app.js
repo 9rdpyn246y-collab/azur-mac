@@ -17,26 +17,38 @@ function draw(){
   $('wipe').hidden=!turns.length;$('qh').hidden=turns.length<2;hist(false)}
 function tick(){const n=new Date();$('clock').textContent=n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});$('date').textContent=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
 tick();setInterval(tick,10000);
-$('wipe').onclick=()=>{if(ctl)return;natif('silence');natif('nouveau');turns=[];save();draw();show('idle','On repart de zéro.','')};
+$('wipe').onclick=()=>{if(ctl)return;natif('silence');natif('nouveau');turns=[];save();grande(null);draw();show('idle','On repart de zéro.','')};
 function pure(b){app.classList.toggle('pure',b);store('azur-pure',b?'1':'0');$('pure').setAttribute('aria-pressed',b);$('full').setAttribute('aria-pressed',!b)}
 $('pure').onclick=()=>pure(true);$('full').onclick=()=>pure(false);if(store('azur-pure')==='1')pure(true);
+
+/* ---------- La grande scène : la demande, le nom de l'outil en énorme, et ce qui se passe ---------- */
+const ICO={sphere:'<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="10.500" ry="3.500" transform="rotate(-20 12 12)"/>',dossier:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',courbe:'<path d="M4 4v16h16M7 15l4-5 3 3 5-7"/>',page:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>',cube:'<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',note:'<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',memoire:'<path d="M6 3h12v18l-6-4.500L6 21z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6 8.500-6"/>',bulle:'<path d="M4 5h16v11h-9l-5 4v-4H4z"/>',maison:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',tel:'<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',terminal:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',agent:'<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>'};
+const ICONE={Web:'web',Fichiers:'dossier','Rédaction':'page',Terminal:'terminal'};
+let vue='';
+function grande(o){const b=$('titre');if(!o){vue='';app.classList.remove('scene');return}
+  app.classList.add('scene');app.classList.remove('hist');b.querySelector('p').textContent=o.q?'« '+court(o.q,90)+' »':'';const t=b.querySelector('em');t.textContent=o.tag||'';t.hidden=!o.tag;
+  if(vue===o.nom)return;vue=o.nom;const h=b.querySelector('h2');h.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICO[o.ico]||ICO.sphere)+'</svg>';h.append(Object.assign(document.createElement('span'),{textContent:o.nom}));h.style.animation='none';h.offsetWidth;h.style.animation=''}
+$('ferme').onclick=()=>{if(ctl==='demo')finDemo('Ok, on arrête là.');else grande(null)};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&vue&&!document.querySelector('dialog[open]'))$('ferme').click()});
 
 /* ---------- Écrire ---------- */
 const q=$('q'),fit=()=>{$('f').classList.toggle('has',!!q.value.trim());q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight+2)+'px'};
 q.oninput=fit;
 q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('f').requestSubmit()}};
 $('f').onsubmit=e=>{e.preventDefault();const v=q.value.trim();if(!v||ctl)return;q.value='';fit();launch(v)};
+$('qd').onclick=()=>demo();
 function setGo(b){$('f').classList.toggle('running',b);$('halt').hidden=!b}
 
 /* ---------- Une demande ---------- */
 let tour=null; /* {q, texte, equipe, outils, stop} */
 function launch(demande){
   if(ctl||!demande)return;
+  if(estDemo(demande)){if(mini)natif('sphere',{on:false});return void demo()}
   if(!pret){caption('Il me manque encore un réglage, regarde à droite.',.05);return}
-  ctl=true;tour={q:demande,texte:'',outils:{},src:[]};natif('silence');unbubble();clearAgents();vider();
+  ctl=true;tour={q:demande,texte:'',outils:{},src:[]};natif('silence');unbubble();clearAgents();vider();grande(null);
   app.classList.add('busy');setGo(true);show('plan','Je réfléchis…',demande);
   natif('envoie',{texte:demande})}
-$('halt').onclick=()=>{natif('silence');natif('ecouteFin',{jeter:true});if(ctl){tour.stop=true;vider();natif('stop');show('merge','J’arrête…')}else setMode('idle')};
+$('halt').onclick=()=>{natif('silence');natif('ecouteFin',{jeter:true});if(ctl==='demo')finDemo('Ok, on arrête là.');else if(ctl){tour.stop=true;vider();natif('stop');show('merge','J’arrête…')}else setMode('idle')};
 
 /* Chaque outil de Claude Code devient une petite sphère ; les agents ont chacun la leur */
 const FAMILLE={WebSearch:'Web',WebFetch:'Web',Read:'Fichiers',Glob:'Fichiers',Grep:'Fichiers',LS:'Fichiers',Write:'Rédaction',Edit:'Rédaction',MultiEdit:'Rédaction',NotebookEdit:'Rédaction',Bash:'Terminal'};
@@ -52,8 +64,11 @@ function outil(b,parent){
     if(!a){if(agents.length>=6)a=agents[agents.length-1];else{a=spawn({nom:court(nom,22),mission:agent?String(b.input?.prompt||''):'',agent});a.enCours=0}}
     a.enCours++;a.st='run';a.el.classList.remove('ok','ko');a.line.textContent='au travail'}
   tour.outils[b.id]=a;tour.mien=tour.mien||{};if(!chef)tour.mien[b.id]=1;
-  const g=agent&&!chef?'':geste(b.name,b.input);if(g){a.say(court(g,46));a.text+=(a.text?'\n':'')+'→ '+court(g,300);pulses.push({a,u:0,out:true});a.heat=1}
+  const g=agent&&!chef?'':geste(b.name,b.input);if(g){a.say(court(g,46));a.text+=(a.text?'\n':'')+'→ '+court(g,300);pulses.push({a,u:0,out:true});a.heat=1;enDirect(a,g)}
   heat=1;setMode('work');$('state').className='';$('state').textContent=agents.length>1?agents.length+' agents au travail':'Je m’en occupe';if(opened===a)fillAgent(a)}
+/* En grand : l'outil en cours et chaque geste, en direct */
+function enDirect(a,g){if(!vue){$('now').textContent='';$('now').append(Object.assign(document.createElement('div'),{className:'direct'}))}
+  grande({q:tour.q,nom:a.nom,ico:ICONE[a.nom]||(a.agent?'agent':'sphere')});const d=document.querySelector('#now .direct');if(!d)return;for(const x of d.children)x.classList.add('passe');const p=document.createElement('p');p.textContent=court(g,140);d.append(p);while(d.children.length>9)d.firstChild.remove()}
 const texteDe=c=>typeof c==='string'?c:Array.isArray(c)?c.map(x=>x?.type==='text'?x.text:'').join('\n'):'';
 function retour(b){
   const a=tour?.outils[b.tool_use_id];if(!a)return;const t=texteDe(b.content).trim();
@@ -71,7 +86,7 @@ function cli(o){
     else if(e.type==='content_block_delta'&&e.delta?.type==='text_delta'){tour.texte+=e.delta.text;heat=Math.min(1,heat+.12);
       const v=tour.texte.split('@@')[0].trim();if(!v||tour.stop)return;
       $('state').className='';$('state').textContent=head(v);$('goal').textContent='';
-      if(!direct&&tour.texte.includes('@@')){direct=true;for(const a of agents)a.home=true;app.classList.remove('busy');$('now').textContent='';title('now','À l’écran');$('now').append(turnBox({q:tour.q,a:v,wait:true},true))}}}
+      if(!direct&&!vue&&tour.texte.includes('@@')){direct=true;for(const a of agents)a.home=true;app.classList.remove('busy');$('now').textContent='';title('now','À l’écran');$('now').append(turnBox({q:tour.q,a:v,wait:true},true))}}}
   else if(o.type==='assistant'){for(const b of o.message?.content||[])if(b.type==='tool_use')outil(b,o.parent_tool_use_id)}
   else if(o.type==='user'){const c=o.message?.content;if(Array.isArray(c))for(const b of c)if(b.type==='tool_result')retour(b)}
   else if(o.type==='result')fini(o)}
@@ -85,18 +100,19 @@ function fini(o){
     if(/log ?in|api key|authenticat|oauth/i.test(texte)){natif('verifie');return rate('Je ne suis pas connecté à ton compte Claude. Regarde à droite.',t.q)}
     if(/limit/i.test(texte))return rate('Limite de ton forfait Claude atteinte. '+court(texte,160),t.q);
     return rate(texte?court(texte,200):'Je n’ai pas réussi. Redis-moi ça.',t.q)}
-  const r=lire(texte);if(!r.a)r.a=r.viz.length?'Regarde à droite.':'C’est fait.';
+  const r=lire(texte);if(!r.a)r.a=r.viz.length?'Regarde.':'C’est fait.';
   turns.push({q:t.q,...r,src:t.src,team:agents.map(a=>({nom:a.nom,mission:a.mission,text:a.text.slice(0,4000),src:[]}))});save();draw();
+  if(r.viz.length)grande({q:t.q,nom:vue||'Résultat',ico:ICONE[vue]||(r.viz[0].type==='3d'?'cube':'courbe')});else grande(null);
   setTimeout(()=>{if(!ctl)clearAgents()},1500);
   const h=mini?r.a:head(r.a);caption(h,voiceOn?.28:.05);setMode('idle');
   if(voiceOn)natif('parle',{texte:h});bubble(r.a,readTime(r.a));natif('notif',{texte:r.a})}
 function terminer(){ctl=null;tour=null;app.classList.remove('busy');setGo(false);vider();for(const a of agents)a.home=true}
-function rate(m,demande){draw();clearAgents();show('idle',m,'');bubble(m,9000);if(demande&&!q.value){q.value=demande;fit()}}
+function rate(m,demande){grande(null);draw();clearAgents();show('idle',m,'');bubble(m,9000);if(demande&&!q.value){q.value=demande;fit()}}
 
 /* ---------- Demandes d'accord ---------- */
 let attente=[];
 function vider(){attente=[];$('todo').textContent='';app.classList.remove('ask')}
-function accord(p){attente.push(p);montre();if(mini)bubble('J’ai besoin de ton accord. Clique ici.',0);natif('notif',{texte:'J’ai besoin de ton accord pour continuer.'});show('listen','J’ai besoin de ton accord','Regarde à droite');setMode('idle')}
+function accord(p){attente.push(p);montre();if(mini)bubble('J’ai besoin de ton accord. Clique ici.',0);natif('notif',{texte:'J’ai besoin de ton accord pour continuer.'});show('listen','J’ai besoin de ton accord','Dis-moi oui ou non');setMode('idle')}
 function detail(p){const i=p.input||{};switch(p.outil){
   case'Bash':return['Lancer une commande sur ton Mac',i.description,i.command];
   case'Write':return['Écrire un fichier',i.file_path,i.content];
@@ -152,10 +168,11 @@ $('core').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')natif('sphere',{on:false
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a){e.preventDefault();if(/^https?:/.test(a.href))natif('lien',{url:a.href})}});
 
 /* ---------- Ce que l'appli envoie ---------- */
+let finVoix=null;
 window.Azur={recois(m){switch(m.t){
   case'cli':cli(m.o);break;case'accord':accord(m);break;case'annule':attente=attente.filter(p=>p.id!==m.id);montre();break;
   case'etat':etat(m);break;case'dictee':dictee(m);break;case'sphere':sphere(m.on);break;
-  case'voix':if(ctl||ecoute)break;if(m.on)setMode('speak');else if(mode==='speak')setMode('idle');break;
+  case'voix':if(!m.on&&finVoix){finVoix();finVoix=null}if(ctl||ecoute)break;if(m.on)setMode('speak');else if(mode==='speak')setMode('idle');break;
   case'mort':if(ctl){const d=tour.q,s=tour.stop;terminer();s?rate('Arrêté.'):rate(m.erreur||'Claude Code s’est arrêté. Relance ta demande.',d)}break;
   case'demande':launch(m.texte);break;case'champ':q.focus();break}}};
 
