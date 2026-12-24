@@ -1,0 +1,71 @@
+# Publication automatique : à chaque envoi sur « main », GitHub lit la version dans Info.plist.
+# Si cette version n'est pas encore publiée, il construit le .dmg sur un Mac et crée la Release « v<version> ».
+# L'app la détecte ensuite via « Rechercher des mises à jour… » (comparaison des empreintes de commit).
+# Pour publier une mise à jour : augmenter CFBundleShortVersionString dans Info.plist, puis envoyer sur main.
+name: Release
+on:
+  push:
+    branches: [main, 'claude/**', 'smoke/**']   # les autres branches : test de compilation seulement
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-15-intel   # les Mac arm64 de GitHub sont saturés ; le binaire reste universel (M1… et Intel)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire la version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Branche de test : on vérifie seulement que tout compile."
+          elif gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "La version v$VERSION existe déjà : on vérifie seulement que tout compile."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Construire le .dmg
+        run: |
+          BUILD_SHA="$GITHUB_SHA" bash make-dmg.sh "${{ steps.v.outputs.version }}" "$GITHUB_REPOSITORY" dist
+      - name: Essayer l'app (fausse conversation, avec captures)
+        timeout-minutes: 5
+        run: |
+          mkdir -p essai mnt && hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$PWD/mnt"
+          AZUR_FAUX_CLAUDE="$PWD/tests/faux-claude.sh" "mnt/Azur Mac.app/Contents/MacOS/AzurMac" --test "$PWD/essai" ; CODE=$?
+          cat essai/resultat.txt || true
+          hdiutil detach mnt -force || true
+          exit $CODE
+      - name: Garder les captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: essai/
+      - name: Notes de version (section du journal)
+        run: |
+          awk -v v="## v${{ steps.v.outputs.version }}" 'index($0,v)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          test -s notes.md
+      - name: Publier la version
+        if: steps.v.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" dist/*.dmg \
+            --target "$GITHUB_SHA" \
+            --title "Azur Mac v${{ steps.v.outputs.version }}" \
+            --notes-file notes.md
+      - name: Garder le .dmg de test
+        if: steps.v.outputs.publish != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist/*.dmg
