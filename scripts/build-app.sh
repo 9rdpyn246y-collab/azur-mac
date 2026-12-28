@@ -17,7 +17,7 @@ fi
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 echo "→ Compilation…"
-FW="-framework Cocoa -framework WebKit -framework AVFoundation -framework Speech -framework UserNotifications -framework Carbon"
+FW="-framework Cocoa -framework WebKit -framework AVFoundation -framework Speech -framework UserNotifications -framework Carbon -framework Vision -framework IOKit"
 # On compile pour ce Mac, puis pour l'autre famille (Apple / Intel) si les outils savent encore le faire :
 # les outils Apple récents ne fabriquent plus la version Intel.
 ICI="$(uname -m)"; AUTRE=x86_64; [ "$ICI" = x86_64 ] && AUTRE=arm64

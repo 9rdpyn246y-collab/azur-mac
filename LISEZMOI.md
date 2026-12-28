@@ -19,6 +19,15 @@ Tout le reste (écrire, déplacer, supprimer, ouvrir une page, lancer une comman
 ## Le donner à quelqu'un
 L'app ne contient aucun compte. Chacun connecte son propre compte Claude sur son Mac, et garde ses fichiers, sa mémoire et sa conversation.
 
+## Le mode Holo
+Bouton « Holo » en haut, ou dis « mode holo ». La caméra sert de fond et à suivre tes mains : l'image reste sur ton Mac, rien n'est enregistré ni envoyé. Sans caméra, tout marche à la souris.
+- Pince (pouce et index) : attraper une fenêtre, appuyer sur une icône, tourner la Terre
+- Pince à deux mains : agrandir ou zoomer
+- Mains ouvertes et proches, puis écarte les bras : tout fermer (« rouvre » pour revenir)
+- Les demandes d'accord ne se valident qu'à la souris, jamais à la main, pour éviter un geste par erreur.
+Les caméras en direct viennent de YouTube : si l'une est coupée, demande-en une autre à Azur.
+Contours de la Terre : Natural Earth (domaine public), via world-atlas (licence ISC).
+
 ## Raccourcis
 - ⌥⇧J : ouvrir Azur depuis n'importe où
 - ⌘⇧M : mode sphère

@@ -26,7 +26,7 @@ function volume(pieces,o={}){
   const P=semer(pieces,o.total||4200),x=c.getContext('2d');let mx=0,lo=1e9,hi=-1e9;for(const p of P){mx=Math.max(mx,Math.hypot(p[0],p[2]));lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}
   const my=(lo+hi)/2,par={};for(const p of P)(par[p[3]]=par[p[3]]||[]).push(p);const loin=P.map(()=>[(Math.random()-.5)*7,(Math.random()-.5)*5,(Math.random()-.5)*7]);P.forEach((p,i)=>p.push(loin[i]));
   const ci=Math.cos(o.incl||0),si=Math.sin(o.incl||0);let t0=0,ang=o.angle||0,tire=null,w=0,h=0,av=0;
-  c.onpointerdown=e=>{tire=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(tire!==null){ang+=(e.clientX-tire)*.01;tire=e.clientX}};c.onpointerup=()=>tire=null;c.onclick=e=>e.stopPropagation();
+  c.onpointerdown=e=>{tire=e.clientX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(tire!==null){ang+=(e.clientX-tire)*.01;tire=e.clientX}};c.onpointerup=()=>tire=null;c.onclick=e=>e.stopPropagation();c.tourner=dx=>{ang+=dx*.01};
   const pas=now=>{if(!c.isConnected){if(t0)return;requestAnimationFrame(pas);return}t0=t0||now;const d=Math.min(2,devicePixelRatio||1);if(c.clientWidth!==w||c.clientHeight!==h){w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d}
     const s=(now-t0)/1000,k=calm?1:1-Math.pow(1-Math.min(1,s/1.7),4);if(tire===null&&!calm)ang+=Math.min(.05,s-av)*(o.vitesse??.42);av=s;const ech=Math.min(w/(mx*2.25||1),h/(((hi-lo)*Math.abs(ci)+mx*2*Math.abs(si))*1.2||1)),ca=Math.cos(ang),sa=Math.sin(ang);
     x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.globalCompositeOperation='lighter';

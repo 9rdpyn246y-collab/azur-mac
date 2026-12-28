@@ -44,6 +44,8 @@ function setGo(b){$('f').classList.toggle('running',b);$('halt').hidden=!b}
 let tour=null; /* {q, texte, equipe, outils, stop} */
 function launch(demande){
   if(ctl||!demande)return;
+  if(ordre(demande))return;
+  if(estDemo(demande)&&holo)natif('holo',{on:false});
   if(estDemo(demande)){if(mini)natif('sphere',{on:false});return void demo()}
   if(!pret){caption('Il me manque encore un réglage, regarde à droite.',.05);return}
   ctl=true;tour={q:demande,texte:'',outils:{},src:[]};natif('silence');unbubble();clearAgents();vider();grande(null);
@@ -68,7 +70,7 @@ function outil(b,parent){
   const g=agent&&!chef?'':geste(b.name,b.input);if(g){a.say(court(g,46));a.text+=(a.text?'\n':'')+'→ '+court(g,300);pulses.push({a,u:0,out:true});a.heat=1;enDirect(a,g)}
   heat=1;setMode('work');$('state').className='';$('state').textContent=agents.length>1?agents.length+' agents au travail':'Je m’en occupe';if(opened===a)fillAgent(a)}
 /* En grand : l'outil en cours et chaque geste, en direct */
-function enDirect(a,g){if(!vue){$('now').textContent='';$('now').append(Object.assign(document.createElement('div'),{className:'direct'}))}
+function enDirect(a,g){if(holo){$('goal').textContent=court(g,90);return}if(!vue){$('now').textContent='';$('now').append(Object.assign(document.createElement('div'),{className:'direct'}))}
   grande({q:tour.q,nom:a.nom,ico:ICONE[a.nom]||(a.agent?'agent':'sphere')});const d=document.querySelector('#now .direct');if(!d)return;for(const x of d.children)x.classList.add('passe');const p=document.createElement('p');p.textContent=court(g,140);d.append(p);while(d.children.length>9)d.firstChild.remove()}
 const texteDe=c=>typeof c==='string'?c:Array.isArray(c)?c.map(x=>x?.type==='text'?x.text:'').join('\n'):'';
 function retour(b){
@@ -103,7 +105,7 @@ function fini(o){
     return rate(texte?court(texte,200):'Je n’ai pas réussi. Redis-moi ça.',t.q)}
   const r=lire(texte);ressent(r.humeur);if(!r.a)r.a=r.viz.length?'Regarde.':'C’est fait.';
   turns.push({q:t.q,a:r.a,viz:r.viz,detail:r.detail,src:t.src,team:agents.map(a=>({nom:a.nom,mission:a.mission,text:a.text.slice(0,4000),src:[]}))});save();draw();
-  if(r.viz.length)grande({q:t.q,nom:vue||'Résultat',ico:ICONE[vue]||(r.viz[0].type==='3d'?'cube':'courbe')});else grande(null);
+  if(holo)enFenetres({q:t.q,viz:r.viz});else if(r.viz.length)grande({q:t.q,nom:vue||'Résultat',ico:ICONE[vue]||(r.viz[0].type==='3d'?'cube':'courbe')});else grande(null);
   setTimeout(()=>{if(!ctl)clearAgents()},1500);
   const h=mini?r.a:head(r.a);caption(h,voiceOn?.28:.05);setMode('idle');
   if(voiceOn)natif('parle',{texte:h});bubble(r.a,readTime(r.a));natif('notif',{texte:r.a})}
@@ -113,7 +115,7 @@ function rate(m,demande){ressent('excite');grande(null);draw();clearAgents();sho
 /* ---------- Demandes d'accord ---------- */
 let attente=[];
 function vider(){attente=[];$('todo').textContent='';app.classList.remove('ask')}
-function accord(p){attente.push(p);montre();if(mini)bubble('J’ai besoin de ton accord. Clique ici.',0);natif('notif',{texte:'J’ai besoin de ton accord pour continuer.'});show('listen','J’ai besoin de ton accord','Dis-moi oui ou non');setMode('idle')}
+function accord(p){attente.push(p);montre();if(mini)bubble('J’ai besoin de ton accord. Clique ici.',0);natif('notif',{texte:'J’ai besoin de ton accord pour continuer.'});show('listen','J’ai besoin de ton accord','Clique sur Autoriser ou Refuser');setMode('idle')}
 function detail(p){const i=p.input||{};switch(p.outil){
   case'Bash':return['Lancer une commande sur ton Mac',i.description,i.command];
   case'Write':return['Écrire un fichier',i.file_path,i.content];
@@ -158,7 +160,7 @@ let bubT=0;const readTime=t=>Math.min(45000,Math.max(6000,t.length*75));
 function bubble(t,ms,heard){if(!mini)return;clearTimeout(bubT);const b=$('bub');b.textContent=t;b.classList.toggle('heard',!!heard);b.hidden=false;b.scrollTop=0;
   if(!root.classList.contains('talking')){root.classList.add('talking');natif('taille',{grand:true})}if(ms)bubT=setTimeout(unbubble,ms)}
 function unbubble(){clearTimeout(bubT);if(!root.classList.contains('talking'))return;$('bub').hidden=true;root.classList.remove('talking');natif('taille',{grand:false})}
-function sphere(on){if(!on)unbubble();mini=floating=on;root.classList.toggle('float',on);root.classList.toggle('mini',on);if(!on){fit();if(attente.length)montre()}}
+function sphere(on){if(on&&holo)modeHolo({on:false});if(!on)unbubble();mini=floating=on;root.classList.toggle('float',on);root.classList.toggle('mini',on);if(!on){fit();if(attente.length)montre()}}
 $('flot').onclick=()=>natif('sphere',{on:true});$('bub').onclick=()=>natif('sphere',{on:false});
 /* Glisser la sphère la déplace, un simple clic ouvre la fenêtre */
 let prise=null;
@@ -175,7 +177,7 @@ window.Azur={recois(m){switch(m.t){
   case'etat':etat(m);break;case'dictee':dictee(m);break;case'sphere':sphere(m.on);break;
   case'voix':if(!m.on&&finVoix){finVoix();finVoix=null}if(ctl||ecoute)break;if(m.on)setMode('speak');else if(mode==='speak')setMode('idle');break;
   case'mort':if(ctl){const d=tour.q,s=tour.stop;terminer();s?rate('Arrêté.'):rate(m.erreur||'Claude Code s’est arrêté. Relance ta demande.',d)}break;
-  case'demande':launch(m.texte);break;case'champ':q.focus();break}}};
+  case'demande':launch(m.texte);break;case'holo':modeHolo(m);break;case'mains':mains(m);break;case'systeme':case'recents':case'memoire':infos(m);break;case'champ':q.focus();break}}};
 
 /* ---------- Intro : la sphère s'allume, puis le nom ---------- */
 function intro(){
@@ -185,4 +187,4 @@ function intro(){
   addEventListener('pointerdown',sortir);mode='idle';if(!calm){mode='plan';setTimeout(()=>{mode='speak'},1500);setTimeout(()=>{if(!fin)mode='idle'},3400)}
   setTimeout(()=>nom.classList.add('la'),calm?0:1900);
   (function pas(){const u=Math.min(1,(performance.now()-t0)/D);nom.style.setProperty('--p',(u*100).toFixed(1)+'%');if(u<1){if(!fin)requestAnimationFrame(pas)}else sortir()})()}
-draw();intro();natif('pret');
+addEventListener('load',()=>{draw();intro();natif('pret')});

@@ -11,7 +11,7 @@
 <div id="app">
 <h1>Azur Mac</h1>
 <div class="top">
-  <div id="modes" role="group" aria-label="Affichage"><button id="full" aria-pressed="true">Complète</button><button id="pure" aria-pressed="false">Épurée</button><button id="flot">Sphère</button></div>
+  <div id="modes" role="group" aria-label="Affichage"><button id="full" aria-pressed="true">Complète</button><button id="pure" aria-pressed="false">Épurée</button><button id="flot">Sphère</button><button id="holo" aria-pressed="false">Holo</button></div>
   <button class="ico" id="voice" aria-pressed="false" aria-label="Lire les réponses à voix haute" title="Lire les réponses à voix haute"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg></button>
 </div>
 <div id="left"><div id="clock"></div><div><p id="date"></p><p id="sky"></p></div><div id="day"></div></div>
@@ -31,10 +31,13 @@
   <div id="quick"><button id="qd">Démo</button><button id="qc">Cœur</button><button id="qh" aria-pressed="false" hidden>Historique</button><button id="wipe" hidden>Nouvelle conversation</button></div>
 </div>
 </div>
+<div id="fens"></div>
+<div id="dock" role="toolbar" aria-label="Mode Holo"></div>
+<canvas id="hmains" aria-hidden="true"></canvas>
 <dialog id="dlg" aria-labelledby="dn"><h2 id="dn"></h2><p id="dm"></p><div id="dq"></div><h3 id="dh"></h3><p id="dt"></p><div id="ds"></div><button id="dx" class="ok">Fermer</button></dialog>
 
 <dialog id="vdlg" aria-label="Graphique agrandi"><div id="vbox"></div><button class="ok" id="vx">Fermer</button></dialog>
 <div id="nom" aria-hidden="true"><b>Azur Mac</b><span>Claude, sur ton Mac</span><i></i></div>
-<script src="scene.js"></script><script src="visuels.js"></script><script src="particules.js"></script><script src="demo.js"></script><script src="app.js"></script>
+<script src="scene.js"></script><script src="visuels.js"></script><script src="particules.js"></script><script src="demo.js"></script><script src="terre.js"></script><script src="app.js"></script><script src="holo.js"></script>
 </body>
 </html>

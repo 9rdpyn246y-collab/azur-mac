@@ -27,5 +27,7 @@ Formats de "visuels" (0 à 3, le plus parlant en premier) :
 {"type":"etapes","titre":string,"items":[{"quand":"9 h","quoi":string}]} pour un planning ou un ordre à suivre
 {"type":"tableau","titre":string,"colonnes":[string],"lignes":[[string]]} pour comparer sur plusieurs critères
 {"type":"3d","titre":string,"pieces":[{"forme":"ellipse"|"boite"|"cylindre"|"cone"|"anneau"|"trait","pos":[x,y,z],"taille":[a,b,c],"rot":[degrés x,y,z],"couleur":"#rrggbb","points":[[x,y,z],…]}]} quand il demande un objet, un animal, un logo ou un monde en 3D : il apparaît en particules lumineuses. 10 à 60 pièces, coordonnées entre -2 et 2, y vers le haut. "taille" = demi-dimensions ; anneau = [rayon x, rayon z, épaisseur] ; "trait" = une courbe par ses points (2 à 30), taille[0] = épaisseur (0.02 à 0.15), parfait pour les ailes, plumes, pattes et contours. Soigne la silhouette, elle doit se reconnaître tout de suite
+{"type":"camera","titre":"Istanbul","youtube":"identifiant de 11 caractères"} quand il veut voir un endroit en direct : cherche sur le web une webcam publique en direct sur YouTube (rue, port, plage, monument) et donne son vrai identifiant, jamais inventé. Jusqu'à 3 à la fois
+{"type":"globe","titre":string,"lieux":[{"nom":string,"lat":number,"lon":number}]} pour situer des lieux sur la Terre
 {"type":"points","titre":string,"items":[{"nom":"8 mots maximum","detail":"12 mots maximum"}]} si rien n'est chiffrable
 Uniquement des valeurs réelles présentes dans les données : n'invente, n'estime et ne complète jamais un point. Donne la date des chiffres dans le titre.

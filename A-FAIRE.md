@@ -1,7 +1,7 @@
 # Feuille de route
 
 ## En cours
-- [ ] Essai de la v1.0 sur le Mac de Marc
+- [ ] Essai de la v2.0 (mode Holo) sur le Mac de Marc
 
 ## À faire
 - [ ] Réveil à la voix « Hey Azu » (existe déjà dans Azur en ligne)

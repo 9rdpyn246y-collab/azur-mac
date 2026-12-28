@@ -1,5 +1,14 @@
 # Journal des versions
 
+## v2.0 — 2026-12-28
+- Le mode Holo : tu te vois en plein écran, avec des fenêtres de lumière devant toi.
+- Tes mains : pince pour attraper, à deux mains pour agrandir, écarte les bras pour tout fermer. Marche aussi à la souris.
+- La Terre en 3D, avec le jour et la nuit en ce moment.
+- Des caméras publiques en direct du monde entier : Tokyo, Venise, Sydney… Demande une ville, Azur la cherche.
+- Les réponses d'Azur s'ouvrent en fenêtres dans le mode Holo.
+- Fenêtres « Ton Mac », « Téléchargements », « Ma mémoire » et 3D.
+- La commande de connexion donne le chemin complet de Claude Code.
+
 ## v1.0 — 2026-12-24
 - Première version : la sphère bleue d'Azur, avec Claude Code derrière.
 - Azur agit sur le Mac (fichiers, Terminal, apps, web) et demande l'accord avant toute action qui modifie quelque chose.

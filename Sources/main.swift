@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     var barre: NSStatusItem!
     var cerveau: Cerveau!
     let voix = Voix()
+    let holo = Holo()
     let nuit = NSColor(srgbRed: 5 / 255, green: 8 / 255, blue: 13 / 255, alpha: 1)
     var raccourci: EventHotKeyRef?
     var journal: [String] = []
@@ -44,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         cerveau = Cerveau(consigne: consigne, force: test == nil ? nil : ProcessInfo.processInfo.environment["AZUR_FAUX_CLAUDE"])
         cerveau.versPage = { [weak self] in self?.dis($0) }
         voix.versPage = { [weak self] in self?.dis($0) }
+        holo.versPage = { [weak self] in self?.dis($0) }
 
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(Fichiers(), forURLScheme: "azur")
@@ -81,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-    func applicationWillTerminate(_ notification: Notification) { cerveau.ferme() }
+    func applicationWillTerminate(_ notification: Notification) { holo.sort(); cerveau.ferme() }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { ouvre(); return true }
 
     // MARK: - Dialogue avec la page
@@ -102,6 +104,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             cerveau.envoie(texte)
         case "reponse": if let id = m["id"] as? String { cerveau.reponds(id, ok: m["ok"] as? Bool ?? false, toujours: m["toujours"] as? Bool ?? false) }
         case "stop": cerveau.stop()
+        case "holo": modeHolo(m["on"] as? Bool ?? false)
+        case "video": holo.video(m["id"] as? String ?? "", youtube: m["yt"] as? String ?? "", m)
+        case "videoPlace": holo.place(m["id"] as? String ?? "", m)
+        case "videoFin": holo.finVideo(m["id"] as? String ?? "")
+        case "systeme": dis(Mac.systeme())
+        case "recents": DispatchQueue.global().async { let l = Mac.recents(); DispatchQueue.main.async { self.dis(l) } }
+        case "memoire": dis(Mac.memoire())
+        case "montre": if let u = Mac.fichier(texte) { NSWorkspace.shared.activateFileViewerSelecting([u]) }
         case "nouveau": cerveau.nouvelle()
         case "parle": if test == nil { voix.parle(texte) }
         case "silence": voix.silence()
@@ -129,6 +139,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
 
+    // MARK: - Mode Holo
+
+    @objc func basculeHolo() { if sphere != nil { ouvre() }; modeHolo(!holo.actif) }
+    func modeHolo(_ on: Bool) {
+        if on { holo.entre(dans: window.contentView!, sous: web, camera: test == nil) } else { holo.sort() }
+    }
+    func windowDidChangeOcclusionState(_ notification: Notification) { holo.visible(window.occlusionState.contains(.visible)) }
+
     // MARK: - Mode sphère : seulement la sphère, au-dessus des autres fenêtres
 
     @objc func basculeSphere() { enSphere(sphere == nil) }
@@ -136,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func enSphere(_ on: Bool) {
         if on {
             guard sphere == nil else { return }
+            holo.sort()
             let ecran = (window.screen ?? NSScreen.main)?.visibleFrame ?? .zero
             let p = Panneau(contentRect: NSRect(x: ecran.maxX - 210, y: ecran.minY + 20, width: 190, height: 190),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -246,6 +265,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         menu("Fenêtre") { m in
             let s = m.addItem(withTitle: "Mode sphère", action: #selector(basculeSphere), keyEquivalent: "m")
             s.keyEquivalentModifierMask = [.command, .shift]
+            let h = m.addItem(withTitle: "Mode Holo", action: #selector(basculeHolo), keyEquivalent: "h")
+            h.keyEquivalentModifierMask = [.command, .shift]
             let p = m.addItem(withTitle: "Plein écran", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
             p.keyEquivalentModifierMask = [.command, .control]
             m.addItem(withTitle: "Réduire", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
@@ -271,7 +292,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 self.cerveau.ferme()
                 self.web.evaluateJavaScript("void demo(5)", completionHandler: nil)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self.photo("6-demo") }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.web.evaluateJavaScript("finDemo('')", completionHandler: nil); self.modeHolo(true) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6.5) { self.web.evaluateJavaScript("OBJ.globe();OBJ.mac();camOuvre(CAMS[0]);ranger()", completionHandler: nil) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 14) { self.photo("7-holo") }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 16) {
                     exit(s.contains("\"tour\":1") && s.contains("\"viz\":2") && s.contains("\"mini\":false") ? 0 : 1)
                 }
             }
