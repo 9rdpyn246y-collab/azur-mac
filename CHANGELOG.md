@@ -1,5 +1,12 @@
 # Journal des versions
 
+## v2.1 — 2026-12-28
+- Mains plus précises : la cible se verrouille avant que les doigts se ferment, et le point ne tremble plus.
+- Fenêtres superposées : celle que tu vises s'allume, son nom s'affiche, et elle reste choisie tant que ta main n'en sort pas vraiment.
+- Les icônes, les villes du globe et les coins attirent la main.
+- Une nouvelle fenêtre s'ouvre là où elle en recouvre le moins d'autres.
+- Une fenêtre attrapée ne tombe plus si la caméra perd ta main un instant.
+
 ## v2.0 — 2026-12-28
 - Le mode Holo : tu te vois en plein écran, avec des fenêtres de lumière devant toi.
 - Tes mains : pince pour attraper, à deux mains pour agrandir, écarte les bras pour tout fermer. Marche aussi à la souris.

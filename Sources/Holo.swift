@@ -18,7 +18,6 @@ final class Holo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, WKNavi
     private var image: AVCaptureVideoPreviewLayer?
     private let file = DispatchQueue(label: "azur.camera")
     private let demande: VNDetectHumanHandPoseRequest = { let r = VNDetectHumanHandPoseRequest(); r.maximumHandCount = 2; return r }()
-    private var passe = 0
     private var vides = 0
     private static let doigts: [VNHumanHandPoseObservation.JointName] = [
         .wrist, .thumbCMC, .thumbMP, .thumbIP, .thumbTip, .indexMCP, .indexPIP, .indexDIP, .indexTip,
@@ -92,13 +91,14 @@ final class Holo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, WKNavi
     // MARK: - Les mains
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        passe += 1
-        guard passe % 2 == 0, let px = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        guard let px = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let ratio = Double(CVPixelBufferGetWidth(px)) / Double(max(1, CVPixelBufferGetHeight(px)))
         // L'image reçue n'est pas en miroir, l'image affichée l'est : on retourne donc la position.
         let miroir = !connection.isVideoMirrored
         do { try VNImageRequestHandler(cvPixelBuffer: px, orientation: .up, options: [:]).perform([demande]) } catch { return }
-        let mains: [[Any]] = (demande.results ?? []).compactMap { (main: VNHumanHandPoseObservation) -> [Any]? in
+        let vues = demande.results ?? []
+        let cotes = vues.map { $0.chirality == .left ? "g" : $0.chirality == .right ? "d" : "" }
+        let mains: [[Any]] = vues.compactMap { (main: VNHumanHandPoseObservation) -> [Any]? in
             guard let pts = try? main.recognizedPoints(.all) else { return nil }
             return Holo.doigts.map { nom -> Any in
                 guard let p = pts[nom], p.confidence > 0.3 else { return NSNull() }
@@ -108,7 +108,7 @@ final class Holo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, WKNavi
         }
         vides = mains.isEmpty ? vides + 1 : 0
         guard vides < 3 else { return }
-        DispatchQueue.main.async { if self.actif { self.versPage?(["t": "mains", "ar": ratio, "m": mains]) } }
+        DispatchQueue.main.async { if self.actif { self.versPage?(["t": "mains", "ar": ratio, "m": mains, "c": mains.count == cotes.count ? cotes : []]) } }
     }
 
     // MARK: - Les vidéos en direct (lecteur officiel de YouTube)

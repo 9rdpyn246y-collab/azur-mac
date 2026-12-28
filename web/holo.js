@@ -12,8 +12,11 @@ function ouvre(o){
   const f={...o,id:'f'+(++zf),z:zf,w:o.w||400,h:o.h||270},el=f.el=N('section','holof'+(o.video?' trou':'')+(o.rond?' rond':'')),t=N('header','',o.titre),x=N('button','hx'),c=f.corps=N('div','hc'),r=N('i','coin');
   x.setAttribute('aria-label','Fermer '+o.titre);x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';x.onclick=()=>ferme(f);
   if(o.sous)t.append(N('small','',o.sous));el.setAttribute('aria-label',o.titre);el.append(t,c,x,r);if(o.rond)t.append(x);el._f=f;f.min=[190,130];
-  const n=fens.length,L=innerWidth,H=innerHeight;f.x=o.x??Math.max(20,Math.min(L-f.w-20,[.5,.18,.82,.32,.68,.12,.88][n%7]*L-f.w/2));f.y=o.y??Math.max(64,Math.min(H-f.h-150,[.36,.26,.26,.5,.5,.55,.55][n%7]*H-f.h/2));
+  const[lx,ly]=o.x!=null?[o.x,o.y]:placeLibre(f.w,f.h);f.x=lx;f.y=ly;
   $('fens').append(el);fens.push(f);place(f);o.f?.(c,f);if(o.video)natif('video',{id:f.id,yt:o.video,...cadre(f)});root.classList.add('plein');heat=1;return f}
+/* Une nouvelle fenêtre va là où elle en recouvre le moins d'autres */
+function placeLibre(w,h){const L=innerWidth,H=innerHeight-150;let best=[1e12,(L-w)/2,70];
+  for(let i=0;i<=8;i++)for(let j=0;j<=5;j++){const x=20+(L-w-40)*i/8,y=64+Math.max(0,H-h-64)*j/5;let r=0;for(const f of fens)r+=Math.max(0,Math.min(x+w+12,f.x+f.w)-Math.max(x-12,f.x))*Math.max(0,Math.min(y+h+12,f.y+f.h)-Math.max(y-12,f.y));r+=Math.hypot(x+w/2-L/2,(y+h/2-H/2)*1.3)*8;if(r<best[0])best=[r,x,y]}return best.slice(1)}
 const cadre=f=>({x:f.x,y:f.y+34,w:f.w,h:f.h-34,z:f.z});
 function place(f){f.el.style.cssText=`transform:translate(${f.x}px,${f.y}px);width:${f.w}px;height:${f.h}px;z-index:${f.z}`;if(f.video)natif('videoPlace',{id:f.id,...cadre(f)})}
 function avant(f){if(f.z===zf)return;f.z=++zf;place(f)}
@@ -37,6 +40,7 @@ function globe(box,f,lieux){
   Object.assign(f,{lon:(P[0]?.lon||2)*RAD,lat:.35,zoom:1,tourne:true,dl:0});if(lieux){f.lat=P[0].lat*RAD*.8;f.tourne=false}
   let w=0,h=0,t0=performance.now();
   f.vers=(lo,la)=>{const a=f.lon,b=f.lat,d=((lo*RAD-a+Math.PI*3)%(Math.PI*2))-Math.PI,s=performance.now();f.tourne=false;(function pas(){const u=Math.min(1,(performance.now()-s)/900),e=u*u*(3-2*u);f.lon=a+d*e;f.lat=b+(la*RAD*.8-b)*e;if(u<1&&c.isConnected)requestAnimationFrame(pas)})()};
+  f.lieux=()=>{const b=c.getBoundingClientRect();return P.filter(p=>p.vu).map(p=>[b.left+p.X,b.top+p.Y,p.nom])};
   f.touche=(px,py)=>{const b=c.getBoundingClientRect();let m=null,q=26;for(const p of P)if(p.vu){const d=Math.hypot(px-b.left-p.X,py-b.top-p.Y);if(d<q){q=d;m=p}}if(m){f.vers(m.lon,m.lat);if(m.yt)camOuvre(CAMS.find(k=>k[4]===m.yt)||[m.nom,'',m.lat,m.lon,m.yt])}};
   (function pas(now){if(!c.isConnected&&now-t0>400)return;requestAnimationFrame(pas);const d=Math.min(2,devicePixelRatio||1);if(c.clientWidth!==w||c.clientHeight!==h){w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d}if(!w)return;
     if(f.tourne&&!calm)f.lon-=.0016;f.lon+=f.dl;f.dl*=.94;f.lat=Math.max(-1.4,Math.min(1.4,f.lat));
@@ -69,12 +73,13 @@ function infos(m){
 
 /* ---------- Souris et mains : le même geste ---------- */
 const PR=new Map();
-function saisir(k,x,y,main){const e=document.elementFromPoint(x,y);if(!e)return;const b=e.closest('button,a'),el=e.closest('.holof');
-  if(main&&e.closest('.perm,dialog,#right')){$('goal').textContent='Pour ça, clique avec la souris';return}
-  if(b){if(main)PR.set(k,{b,x,y});return !!main}
-  if(!el)return;const f=el._f;avant(f);const autre=[...PR.values()].find(p=>p.f===f);const p={f,x,y,x0:x,y0:y,d:0,quoi:e.closest('.coin')?'taille':e.closest('.globe')?'globe':e.closest('.vol')?'vol':'bouge'};
-  if(autre&&main){const d=Math.max(40,Math.hypot(x-autre.x,y-autre.y));p.duo=autre;autre.duo=p;p.chef=true;p.dep={d,w:f.w,h:f.h,zoom:f.zoom,cx:f.x+f.w/2,cy:f.y+f.h/2,mx:(x+autre.x)/2,my:(y+autre.y)/2}}
+function saisir(k,x,y,cible){let f,quoi;
+  if(cible){if(cible.b){PR.set(k,{b:cible.b,x,y,d:0});return true}f=cible.f;quoi=cible.quoi}
+  else{const e=document.elementFromPoint(x,y);if(!e||e.closest('button,a'))return;f=e.closest('.holof')?._f;if(!f)return;quoi=zone(e)}
+  if(!f||!fens.includes(f))return;avant(f);const autre=[...PR.values()].find(p=>p.f===f),p={f,x,y,d:0,quoi,lieu:cible?.lieu};
+  if(autre&&cible){const d=Math.max(40,Math.hypot(x-autre.x,y-autre.y));p.duo=autre;autre.duo=p;p.chef=true;p.dep={d,w:f.w,h:f.h,zoom:f.zoom,cx:f.x+f.w/2,cy:f.y+f.h/2,mx:(x+autre.x)/2,my:(y+autre.y)/2}}
   PR.set(k,p);return true}
+const zone=e=>e.closest('.coin')?'taille':e.closest('.globe')?'globe':e.closest('.vol')?'vol':'bouge';
 function bouger(k,x,y){const p=PR.get(k);if(!p)return;const dx=x-p.x,dy=y-p.y;p.x=x;p.y=y;p.d=(p.d||0)+Math.abs(dx)+Math.abs(dy);if(p.b||!fens.includes(p.f))return;const f=p.f;
   if(p.duo){const c=p.chef?p:p.duo,a=c.duo,D=c.dep,s=Math.hypot(c.x-a.x,c.y-a.y)/D.d;if(c.quoi==='globe'&&a.quoi==='globe'){f.zoom=Math.max(.8,Math.min(4,D.zoom*s));return}
     const q=Math.max(.4,Math.min(4,s));f.w=Math.max(f.min[0],Math.min(innerWidth*.9,D.w*q));f.h=Math.max(f.min[1],Math.min(innerHeight*.8,D.h*q));f.x=D.cx+(c.x+a.x)/2-D.mx-f.w/2;f.y=D.cy+(c.y+a.y)/2-D.my-f.h/2}
@@ -82,26 +87,56 @@ function bouger(k,x,y){const p=PR.get(k);if(!p)return;const dx=x-p.x,dy=y-p.y;p.
   else if(p.quoi==='taille'){f.w=Math.max(f.min[0],f.w+dx);f.h=Math.max(f.min[1],f.h+dy)}
   else if(p.quoi==='vol'&&k!=='s')f.corps.querySelector('.vol')?.tourner?.(dx);else if(p.quoi!=='vol'){f.x+=dx;f.y+=dy}
   f.x=Math.max(60-f.w,Math.min(innerWidth-60,f.x));f.y=Math.max(0,Math.min(innerHeight-60,f.y));place(f)}
-function lacher(k){const p=PR.get(k);if(!p)return;PR.delete(k);if(p.b){if(p.d<90)p.b.click()}else if(p.duo){p.duo.duo=null;p.duo.chef=false}else if(p.quoi==='globe'&&p.d<14)p.f.touche(p.x,p.y)}
+function lacher(k){const p=PR.get(k);if(!p)return;PR.delete(k);if(p.b){if(p.d<150&&p.b.isConnected)p.b.click()}else if(p.duo){p.duo.duo=null;p.duo.chef=false}else if(p.quoi==='globe'&&p.d<(p.lieu?60:14))p.f.touche(p.lieu?p.lieu[0]:p.x,p.lieu?p.lieu[1]:p.y)}
 addEventListener('pointerdown',e=>{if(holo&&!e.button&&saisir('s',e.clientX,e.clientY))e.preventDefault()});addEventListener('pointermove',e=>{if(holo)bouger('s',e.clientX,e.clientY)});addEventListener('pointerup',()=>lacher('s'));addEventListener('pointercancel',()=>lacher('s'));
 addEventListener('wheel',e=>{const f=holo&&e.target.closest?.('.globe')?.closest('.holof')?._f;if(f)f.zoom=Math.max(.8,Math.min(4,f.zoom*Math.exp(-e.deltaY*.002)))},{passive:true});
 
-/* Les mains : pincer = attraper, relâcher = lâcher, les deux mains ouvertes qui s'écartent = tout fermer */
+/* ---------- Les mains ----------
+   Pincer = attraper, relâcher = lâcher, les deux mains ouvertes qui s'écartent = tout fermer.
+   La cible est choisie AVANT que les doigts se ferment, puis verrouillée : le geste de pincer ne fait plus rater. */
 let MAINS=[],ecart=null,aideMain=0;const hc=$('hmains'),hx=hc.getContext('2d'),DOIGTS=[[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
+/* Filtre « One Euro » : très stable quand la main est lente, sans retard quand elle va vite */
+function euro(o,v,dt){if(o.v==null){o.v=v;o.dv=0;return v}const al=f=>1/(1+1/(2*Math.PI*f*dt)),d=(v-o.v)/dt;o.dv+=al(1)*(d-o.dv);o.v+=al(.75+.0095*Math.abs(o.dv))*(v-o.v);return o.v}
+/* Ce que vise la main : le bouton le plus proche (aimanté), sinon la fenêtre du dessus à cet endroit */
+function viser(x,y,avantC){
+  const dessus=document.elementFromPoint(Math.max(0,Math.min(innerWidth-1,x)),Math.max(0,Math.min(innerHeight-1,y)));if(dessus?.closest('.perm,dialog,#right'))return{interdit:true};
+  const f=[...fens].sort((a,b)=>b.z-a.z).find(f=>x>=f.x&&x<=f.x+f.w&&y>=f.y&&y<=f.y+f.h),C=[];
+  const pose=(k,cx,cy,r,o)=>{let d=Math.hypot(x-cx,y-cy)/r;if(avantC?.k===k)d*=.72;if(d<1)C.push({k,d,cx,cy,...o})};
+  for(const b of document.querySelectorAll('#dock button')){const r=b.firstChild.getBoundingClientRect();pose(b.dataset.k,r.x+r.width/2,r.y+r.height/2,66,{b,nom:b.textContent})}
+  if(f){pose(f.id+'x',f.el.querySelector('.hx').getBoundingClientRect().x+22,f.y+17,30,{b:f.el.querySelector('.hx'),nom:'Fermer '+f.titre});pose(f.id+'t',f.x+f.w-8,f.y+f.h-8,36,{f,quoi:'taille',nom:'Agrandir'});
+    if(f.lieux)for(const[a,b,n]of f.lieux())pose(f.id+n,a,b,34,{f,quoi:'globe',lieu:[a,b],nom:n});
+    for(const b of f.el.querySelectorAll('.hf')){const r=b.getBoundingClientRect();if(x>=r.x&&x<=r.right&&y>=r.y&&y<=r.bottom&&y>f.y+34)C.push({k:f.id+b.textContent,d:.5,cx:x,cy:y,b,nom:b.firstChild.textContent})}}
+  if(C.length)return C.sort((a,b)=>a.d-b.d)[0];
+  /* Deux fenêtres superposées : on garde celle qu'on visait tant que la main n'en est pas vraiment sortie */
+  const g=avantC?.f&&fens.includes(avantC.f)&&x>avantC.f.x-14&&x<avantC.f.x+avantC.f.w+14&&y>avantC.f.y-14&&y<avantC.f.y+avantC.f.h+14&&(!f||f===avantC.f||f.z<avantC.f.z||performance.now()-(avantC.neuf||0)<220)?avantC.f:f;
+  if(!g)return null;const h=y>g.y+38&&g.zoom&&Math.hypot(x-g.x-g.w/2,y-g.y-34-(g.h-34)/2)<Math.min(g.w,g.h-34)*.5?'globe':y>g.y+38&&g.el.querySelector('.vol')?'vol':'bouge';
+  return{k:g.id,f:g,quoi:h,nom:g.titre,neuf:g===avantC?.f?(f===g?0:avantC.neuf||performance.now()):0}}
 function mains(m){
   if(!holo)return;const now=performance.now(),L=innerWidth,H=innerHeight,s=Math.max(L/m.ar,H),lg=s*m.ar,ox=(L-lg)/2,oy=(H-s)/2,vus=[];
-  for(const pts of m.m){const q=pts.map(p=>p&&[ox+p[0]*lg,oy+p[1]*s]);if(!q[0]||!q[4]||!q[8]||!q[9])continue;
-    const c=[(q[4][0]+q[8][0])/2,(q[4][1]+q[8][1])/2],lib=MAINS.filter(a=>!vus.includes(a)).sort((a,b)=>Math.hypot(a.c[0]-c[0],a.c[1]-c[1])-Math.hypot(b.c[0]-c[0],b.c[1]-c[1]))[0];
-    let a=lib&&Math.hypot(lib.c[0]-c[0],lib.c[1]-c[1])<L*.3?lib:null;if(!a){a={k:'m'+now+Math.random(),c,q,pince:false,n:0};MAINS.push(a)}vus.push(a);a.t=now;a.n++;
-    const v=Math.hypot(c[0]-a.c[0],c[1]-a.c[1]),l=Math.min(.85,.22+v/90);a.c=[a.c[0]+(c[0]-a.c[0])*l,a.c[1]+(c[1]-a.c[1])*l];a.q=q.map((p,i)=>p?(a.q[i]?[a.q[i][0]+(p[0]-a.q[i][0])*.6,a.q[i][1]+(p[1]-a.q[i][1])*.6]:p):a.q[i]);
-    const paume=Math.hypot(q[0][0]-q[9][0],q[0][1]-q[9][1])||1,d=Math.hypot(q[4][0]-q[8][0],q[4][1]-q[8][1])/paume,loin=i=>q[i]&&Math.hypot(q[i][0]-q[0][0],q[i][1]-q[0][1])/paume>1.55;a.ouverte=d>.6&&loin(8)&&loin(12)&&loin(16);
-    if(!a.pince&&d<.27&&a.n>3){a.pince=true;saisir(a.k,...a.c,true)}else if(a.pince&&d>.42){a.pince=false;lacher(a.k)}else if(a.pince)bouger(a.k,...a.c)}
-  const o=MAINS.filter(a=>vus.includes(a)&&a.ouverte);if(o.length===2){const d=Math.abs(o[0].q[9][0]-o[1].q[9][0])/L;if(d<.34)ecart=now;else if(ecart&&d>.62&&now-ecart<1100){ecart=null;toutFermer()}}
+  m.m.forEach((pts,n)=>{const q=pts.map(p=>p&&[ox+p[0]*lg,oy+p[1]*s]);if(!q[4]||!q[8]||!(q[9]||q[5]))return;
+    const brut=[(q[4][0]+q[8][0])/2,(q[4][1]+q[8][1])/2],cote=m.c?.[n]||'',D=a=>Math.hypot(a.brut[0]-brut[0],a.brut[1]-brut[1])+(cote&&a.cote&&a.cote!==cote?L*.18:0),lib=MAINS.filter(a=>!vus.includes(a)).sort((a,b)=>D(a)-D(b))[0];
+    let a=lib&&D(lib)<L*.3?lib:null;if(!a){a={k:'m'+now+Math.random(),q,pince:false,n:0,fx:{},fy:{},t:now-33,lache:0,cible:null};MAINS.push(a)}vus.push(a);const dt=Math.max(.008,Math.min(.1,(now-a.t)/1000));a.t=now;a.n++;a.brut=brut;a.cote=cote||a.cote;
+    a.q=q.map((p,i)=>p?(a.q[i]?[a.q[i][0]+(p[0]-a.q[i][0])*.55,a.q[i][1]+(p[1]-a.q[i][1])*.55]:p):a.q[i]);
+    /* La taille de la paume sert de règle ; si le poignet sort de l'image, on la déduit de la largeur de la main */
+    const pm=q[0]&&q[9]?Math.hypot(q[0][0]-q[9][0],q[0][1]-q[9][1]):q[5]&&q[17]?Math.hypot(q[5][0]-q[17][0],q[5][1]-q[17][1])*1.35:a.paume;if(!pm)return;a.paume=a.paume?a.paume+(pm-a.paume)*.3:pm;
+    const d=Math.hypot(q[4][0]-q[8][0],q[4][1]-q[8][1])/a.paume,loin=i=>q[i]&&q[0]&&Math.hypot(q[i][0]-q[0][0],q[i][1]-q[0][1])/a.paume>1.55;a.serre=Math.max(0,Math.min(1,(.62-d)/.35));a.ouverte=d>.6&&loin(8)&&loin(12)&&loin(16);
+    a.c=[euro(a.fx,brut[0],dt),euro(a.fy,brut[1],dt)];
+    if(a.pince){if(d>.44){if(++a.lache>1){a.pince=false;a.lache=0;a.fini=now;a.cible=null;lacher(a.k)}}else{a.lache=0;bouger(a.k,...a.c)}return}
+    /* Les doigts commencent à se fermer : la cible est verrouillée */
+    if(d>.52||!a.verrou||Math.hypot(a.c[0]-a.verrou[0],a.c[1]-a.verrou[1])>85){a.cible=viser(...a.c,a.cible);a.verrou=d<=.52?[...a.c]:null}
+    if(d<.28&&a.n>3&&now-(a.fini||0)>140){a.pince=true;a.lache=0;if(a.cible?.interdit)$('goal').textContent='Pour ça, clique avec la souris';else if(a.cible)saisir(a.k,...a.c,a.cible)}});
+  const o=MAINS.filter(a=>vus.includes(a)&&a.ouverte&&a.q[9]);if(o.length===2){const d=Math.abs(o[0].q[9][0]-o[1].q[9][0])/L;if(d<.34)ecart=now;else if(ecart&&d>.62&&now-ecart<1100){ecart=null;toutFermer()}}
   if(vus.length&&!aideMain){aideMain=1;if(!fens.length)sous('Je vois tes mains. Pince une icône pour l’ouvrir.')}}
-function dessineMains(){if(!holo){hx.clearRect(0,0,hc.width,hc.height);return}requestAnimationFrame(dessineMains);const now=performance.now();if(hc.width!==innerWidth||hc.height!==innerHeight){hc.width=innerWidth;hc.height=innerHeight}hx.clearRect(0,0,hc.width,hc.height);
-  for(const a of MAINS)if(now-a.t>350)lacher(a.k);MAINS=MAINS.filter(a=>now-a.t<350);document.querySelectorAll('.vise').forEach(e=>e.classList.remove('vise'));
-  for(const a of MAINS){hx.lineCap='round';hx.strokeStyle='rgba(140,220,255,.42)';hx.lineWidth=2;hx.beginPath();for(const l of DOIGTS){let v=false;for(const i of l){const p=a.q[i];if(!p){v=false;continue}v?hx.lineTo(p[0],p[1]):hx.moveTo(p[0],p[1]);v=true}}hx.stroke();hx.fillStyle='#dff6ff';for(const i of[4,8,12,16,20])if(a.q[i]){hx.beginPath();hx.arc(a.q[i][0],a.q[i][1],3.5,0,7);hx.fill()}
-    const r=a.pince?11:20;hx.strokeStyle=a.pince?'#fff':'#5fd0ff';hx.lineWidth=a.pince?5:2.5;hx.beginPath();hx.arc(a.c[0],a.c[1],r,0,7);hx.stroke();document.elementFromPoint(...a.c)?.closest('#dock button,.holof,button')?.classList.add('vise')}}
+function dessineMains(){if(!holo){hx.clearRect(0,0,hc.width,hc.height);return}requestAnimationFrame(dessineMains);const now=performance.now(),dp=Math.min(2,devicePixelRatio||1);if(hc.width!==innerWidth*dp||hc.height!==innerHeight*dp){hc.width=innerWidth*dp;hc.height=innerHeight*dp;hc.style.width='100%';hc.style.height='100%'}hx.setTransform(dp,0,0,dp,0,0);hx.clearRect(0,0,innerWidth,innerHeight);
+  for(const a of MAINS)if(now-a.t>500)lacher(a.k);MAINS=MAINS.filter(a=>now-a.t<500);const V=new Set();
+  for(const a of MAINS){if(!a.c)continue;hx.lineCap='round';hx.strokeStyle='rgba(140,220,255,.3)';hx.lineWidth=2;hx.beginPath();for(const l of DOIGTS){let v=false;for(const i of l){const p=a.q[i];if(!p){v=false;continue}v?hx.lineTo(p[0],p[1]):hx.moveTo(p[0],p[1]);v=true}}hx.stroke();
+    const p=PR.get(a.k),c=a.cible&&!a.cible.interdit?a.cible:null,e=p?p.b||p.f?.el:c?.b||c?.f?.el;if(e)V.add(e);if(!a.pince&&c?.quoi==='taille')V.add(c.f.el.querySelector('.coin'));const[x,y]=a.c;
+    /* Un trait relie la main au bouton aimanté */
+    if(!a.pince&&c?.cx!=null&&Math.hypot(c.cx-x,c.cy-y)>16){hx.strokeStyle='rgba(223,246,255,.75)';hx.lineWidth=2;hx.beginPath();hx.moveTo(x,y);hx.lineTo(c.cx,c.cy);hx.stroke();hx.beginPath();hx.arc(c.cx,c.cy,5,0,7);hx.fillStyle='#fff';hx.fill()}
+    /* L'anneau se referme avec les doigts : plein = attrapé */
+    const r=a.pince?10:26-13*a.serre;hx.strokeStyle='rgba(2,16,32,.55)';hx.lineWidth=7;hx.beginPath();hx.arc(x,y,r,0,7);hx.stroke();hx.strokeStyle=a.pince?'#fff':'#6fd6ff';hx.lineWidth=a.pince?5:3;hx.beginPath();hx.arc(x,y,r,0,7);hx.stroke();hx.fillStyle=a.pince?'#38b2ff':'#fff';hx.beginPath();hx.arc(x,y,a.pince?7:2.5,0,7);hx.fill();
+    const nom=!a.pince&&c?.nom;if(nom){hx.font='600 15px -apple-system,sans-serif';const w=hx.measureText(nom).width,tx=Math.min(innerWidth-w-24,x+34),ty=Math.max(24,y-26);hx.fillStyle='rgba(4,28,54,.88)';hx.beginPath();hx.roundRect(tx-10,ty-18,w+20,27,13);hx.fill();hx.fillStyle='#eafaff';hx.fillText(nom,tx,ty)}}
+  document.querySelectorAll('.vise').forEach(e=>{if(!V.has(e))e.classList.remove('vise')});V.forEach(e=>e.classList.add('vise'));$('fens').classList.toggle('choisi',[...V].some(e=>e.classList.contains('holof')))}
 
 /* ---------- Entrer, sortir, et les ordres courts sans attendre Claude ---------- */
 function modeHolo(m){const on=m.on;camera=!!m.camera;if(on===holo){root.classList.toggle('filme',camera);return}holo=on;grande(null);root.classList.toggle('holo',on);root.classList.toggle('filme',on&&camera);$('holo').setAttribute('aria-pressed',on);$('app').classList.remove('hist');
