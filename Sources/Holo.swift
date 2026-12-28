@@ -98,7 +98,7 @@ final class Holo: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, WKNavi
         // L'image reçue n'est pas en miroir, l'image affichée l'est : on retourne donc la position.
         let miroir = !connection.isVideoMirrored
         do { try VNImageRequestHandler(cvPixelBuffer: px, orientation: .up, options: [:]).perform([demande]) } catch { return }
-        let mains: [[Any]] = (demande.results ?? []).compactMap { main in
+        let mains: [[Any]] = (demande.results ?? []).compactMap { (main: VNHumanHandPoseObservation) -> [Any]? in
             guard let pts = try? main.recognizedPoints(.all) else { return nil }
             return Holo.doigts.map { nom -> Any in
                 guard let p = pts[nom], p.confidence > 0.3 else { return NSNull() }
