@@ -1,5 +1,8 @@
 # Journal des versions
 
+## v2.2 — 2026-12-28
+- Le Mac et son écran ne se mettent plus en veille tant qu'Azur Mac est ouvert. À couper dans le menu en haut de l'écran : « Garder le Mac éveillé ».
+
 ## v2.1 — 2026-12-28
 - Mains plus précises : la cible se verrouille avant que les doigts se ferment, et le point ne tremble plus.
 - Fenêtres superposées : celle que tu vises s'allume, son nom s'affiche, et elle reste choisie tant que ta main n'en sort pas vraiment.

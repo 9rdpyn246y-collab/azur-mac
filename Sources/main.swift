@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     let holo = Holo()
     let nuit = NSColor(srgbRed: 5 / 255, green: 8 / 255, blue: 13 / 255, alpha: 1)
     var raccourci: EventHotKeyRef?
+    var eveil: NSObjectProtocol?
     var journal: [String] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -77,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         barreDuHaut()
         if test == nil {
             poseRaccourci()
+            garde(UserDefaults.standard.object(forKey: "AzurEveil") as? Bool ?? true)
             UNUserNotificationCenter.current().delegate = self
             DispatchQueue.main.asyncAfter(deadline: .now() + dureeIntro + 1) { MarcUpdater.check(userInitiated: false) }
         } else { essai() }
@@ -220,6 +222,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         RegisterEventHotKey(UInt32(kVK_ANSI_J), UInt32(optionKey | shiftKey), EventHotKeyID(signature: 0x415A5552, id: 1), GetApplicationEventTarget(), 0, &raccourci)
     }
 
+    // MARK: - Garder le Mac éveillé
+
+    /// Tant qu'Azur est ouvert, ni l'écran ni le Mac ne se mettent en veille tout seuls. macOS lève le blocage à la fermeture de l'app.
+    func garde(_ on: Bool) {
+        if on, eveil == nil {
+            eveil = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled, .idleDisplaySleepDisabled],
+                                                          reason: "Azur Mac est ouvert")
+        } else if !on, let e = eveil {
+            ProcessInfo.processInfo.endActivity(e)
+            eveil = nil
+        }
+    }
+    @objc func basculeEveil(_ sender: NSMenuItem) {
+        garde(eveil == nil)
+        UserDefaults.standard.set(eveil != nil, forKey: "AzurEveil")
+    }
+    /// La coche du menu suit l'état réel.
+    @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(basculeEveil(_:)) { item.state = eveil == nil ? .off : .on }
+        return true
+    }
+
     // MARK: - Menus
 
     func barreDuHaut() {
@@ -230,6 +254,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let m = NSMenu()
         m.addItem(withTitle: "Ouvrir Azur (⌥⇧J)", action: #selector(ouvre), keyEquivalent: "")
         m.addItem(withTitle: "Mode sphère", action: #selector(basculeSphere), keyEquivalent: "")
+        m.addItem(.separator())
+        m.addItem(withTitle: "Garder le Mac éveillé", action: #selector(basculeEveil(_:)), keyEquivalent: "")
         m.addItem(.separator())
         m.addItem(withTitle: "Quitter Azur Mac", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         barre.menu = m
